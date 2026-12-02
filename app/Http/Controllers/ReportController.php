@@ -506,7 +506,7 @@ class ReportController extends Controller
             return '';
         }
 
-        if (preg_match('/^\s*[=+\-@\t\r\n]/u', $value) === 1) {
+        if (preg_match('/^[\s\p{Z}\p{C}]*(?:[=+\-@]|[\t\r\n])/u', $value) === 1) {
             return "'".$value;
         }
 

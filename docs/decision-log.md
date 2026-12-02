@@ -298,3 +298,30 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-054 | Audit-log access is granted to Chief Engineer and Viewer only | Accepted | Technicians remain unable to view the global audit log. |
 | ADR-055 | Audit payloads are sanitized and rendered with Blade escaping | Accepted | Sensitive keys are redacted and user-controlled text cannot execute. |
 | ADR-056 | Audit events are append-only at the database level | Accepted | PostgreSQL triggers prevent updates and deletes. |
+
+---
+
+## 19. Phase 9.2 security-hardening decisions (2 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-057 | Security response headers are applied globally at the HTTP-kernel boundary | Accepted | Headers cover guest, authenticated, redirect and error responses; authenticated responses also receive private no-store caching. |
+| ADR-058 | CSP temporarily permits inline scripts and styles | Accepted | Required by existing inline styles and one inline work-order script; no external script or style origins are allowed. |
+| ADR-059 | CSV neutralisation treats leading whitespace, Unicode separators and control characters as hazards before formula prefixes | Accepted | Standalone leading tab, carriage return and line feed are also neutralised; trusted numeric quantities remain unquoted. |
+| ADR-060 | Audit redaction is recursive and redacts entire subtrees under sensitive parent keys | Accepted | Key matching normalises case and separators; historical audit events are never rewritten. |
+| ADR-061 | CSRF tests exercise the real middleware with the framework unit-test bypass disabled | Accepted | Production CSRF protection was not weakened; a real tokenless HTTP request returned 419. |
+| ADR-062 | Report date-boundary fixtures set the test clock before seeding | Accepted | Keeps the date-filter test deterministic without changing report behaviour or coverage. |
+| ADR-063 | Dependency patch upgrades are deferred until explicit approval | Accepted | Five Symfony advisories are tracked; practical exposure is low for current application flows. |
+
+---
+
+## 20. Phase 9.2 closeout decisions (2 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-064 | Apply only restricted patch-level Symfony security updates | Accepted | `composer update ... -W --patch-only` remediated five advisories without minor/major bumps or unrelated dependency churn. |
+| ADR-065 | The synthetic `test.variants` audit event is preserved as an incident record | Accepted | Record 6 exists only in development; appending is immutable and the event is retained until an approved Phase 10 demonstration-data strategy. |
+| ADR-066 | Debugging and test fixtures must target `cmms_test` only | Accepted | Prevent recurrence of operational writes from ad-hoc console sessions. |
+| ADR-067 | Credential rotation and plaintext credential-file redaction are public-deployment blockers | Accepted | Untracked `.env` files, the Phase 5A report and some snapshots contain confirmed local credential exposure; rotation is approval-gated. |
+| ADR-068 | Development and deployment should use distinct session-cookie names | Accepted | Cookies are not port-scoped; shared `localhost` plus the same cookie name creates a low-risk collision when both run concurrently. |
+| ADR-069 | Production HTTPS, Secure cookies, HSTS, final `APP_URL` and trusted proxies are deferred to Phase 11 | Accepted | Deployment-only settings; no application code defect. |

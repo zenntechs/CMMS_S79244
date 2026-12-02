@@ -20,8 +20,8 @@ class ReportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DatabaseSeeder::class);
         $this->travelTo(CarbonImmutable::parse('2026-11-25 12:00:00', 'Asia/Kuala_Lumpur'));
+        $this->seed(DatabaseSeeder::class);
     }
 
     private function chief(): User

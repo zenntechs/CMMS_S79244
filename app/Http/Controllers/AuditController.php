@@ -91,14 +91,55 @@ class AuditController extends Controller
             return 'null';
         }
 
-        $sensitiveKeys = ['password', 'password_hash', 'remember_token', 'token', 'session', 'secret', 'api_key'];
+        return json_encode(
+            $this->redactSensitiveValues($payload),
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+        ) ?: '{}';
+    }
 
-        array_walk_recursive($payload, function (&$value, $key) use ($sensitiveKeys): void {
-            if (is_string($key) && in_array(strtolower($key), $sensitiveKeys, true)) {
-                $value = '[redacted]';
+    /**
+     * Recursively replace sensitive keys, including parent keys holding nested payloads.
+     *
+     * @param  array<array-key, mixed>  $payload
+     * @return array<array-key, mixed>
+     */
+    private function redactSensitiveValues(array $payload): array
+    {
+        $sensitiveKeys = [
+            'password', 'passwordconfirmation', 'passwordhash',
+            'remembertoken', 'token', 'accesstoken', 'authtoken', 'refreshtoken',
+            'csrftoken', 'xsrftoken', 'session', 'sessionid', 'sessiontoken',
+            'secret', 'clientsecret', 'secretkey', 'apikey', 'credential', 'privatekey',
+        ];
+
+        $redacted = [];
+
+        foreach ($payload as $key => $value) {
+            if (is_string($key) && $this->isSensitiveKey($key, $sensitiveKeys)) {
+                $redacted[$key] = '[redacted]';
+
+                continue;
             }
-        });
 
-        return json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '{}';
+            $redacted[$key] = is_array($value) ? $this->redactSensitiveValues($value) : $value;
+        }
+
+        return $redacted;
+    }
+
+    /**
+     * @param  list<string>  $sensitiveKeys
+     */
+    private function isSensitiveKey(string $key, array $sensitiveKeys): bool
+    {
+        $normalized = strtolower((string) preg_replace('/[^a-zA-Z0-9]/', '', $key));
+
+        return in_array($normalized, $sensitiveKeys, true)
+            || str_ends_with($normalized, 'password')
+            || str_ends_with($normalized, 'token')
+            || str_ends_with($normalized, 'secret')
+            || str_ends_with($normalized, 'apikey')
+            || str_ends_with($normalized, 'credential')
+            || str_ends_with($normalized, 'privatekey');
     }
 }
