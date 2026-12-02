@@ -325,3 +325,19 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-067 | Credential rotation and plaintext credential-file redaction are public-deployment blockers | Accepted | Untracked `.env` files, the Phase 5A report and some snapshots contain confirmed local credential exposure; rotation is approval-gated. |
 | ADR-068 | Development and deployment should use distinct session-cookie names | Accepted | Cookies are not port-scoped; shared `localhost` plus the same cookie name creates a low-risk collision when both run concurrently. |
 | ADR-069 | Production HTTPS, Secure cookies, HSTS, final `APP_URL` and trusted proxies are deferred to Phase 11 | Accepted | Deployment-only settings; no application code defect. |
+
+---
+
+## 21. Phase 9.3 idempotency decisions (2 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-070 | Stock-movement idempotency is recorded in an additive `stock_movement_requests` table | Accepted | Unique `(actor_id, operation_type, idempotency_key)`; no historical movement is rewritten or back-filled. |
+| ADR-071 | Requests are bound to an actor, operation and normalized payload fingerprint | Accepted | SHA-256 over operation, item, work order, two-decimal quantity and trimmed reason. |
+| ADR-072 | The key is claimed with `insertOrIgnore` inside the existing stock transaction | Accepted | Balance, movement, audit and idempotency link commit or roll back together; a failed request leaves no successful claim. |
+| ADR-073 | A matching replay returns the original movement; a conflicting payload reuse is rejected | Accepted | Current authorization and item/work-order state checks run before replay, so replay never bypasses present restrictions. |
+| ADR-074 | Forms generate a fresh UUID per render and preserve it through validation retries | Accepted | Uses a hidden `idempotency_key` field and `old()`; no new JavaScript dependency. |
+| ADR-075 | Concurrency is verified with two independent PHP processes against `cmms_test` | Accepted | The checker refuses to run outside the isolated test database; database rows are counted, not just messages. |
+| ADR-076 | Operational preservation is proven by restoring the pre-migration backup to a scratch database | Accepted | All 11 existing operational tables matched; only the expected `migrations` row changed; the scratch database was removed. |
+| ADR-077 | Phase 9 application scope is accepted with deployment security blockers still tracked | Accepted | Credential rotation, file permissions, cookie isolation and Phase 11 TLS/HSTS/trusted-proxy/CSP work remain public-deployment items. |
+| ADR-078 | The Phase 7 “spare item first” lock-order sentence is superseded by the committed code order | Accepted | The Phase 7B checkpoint already locks work order then spare item for issues; current closure and idempotency paths follow the same consistent order. |

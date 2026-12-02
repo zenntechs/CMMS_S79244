@@ -20,6 +20,7 @@ class IssueSpareRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'idempotency_key' => ['required', 'uuid'],
             'spare_item_id' => ['required', 'uuid', 'exists:spare_items,id'],
             'quantity' => ['required', 'numeric', 'gt:0', 'max:9999999999.99', 'decimal:0,2'],
             'reason' => ['nullable', 'string', 'max:500'],

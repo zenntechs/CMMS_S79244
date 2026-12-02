@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class SpareMovementTest extends TestCase
@@ -58,6 +59,7 @@ class SpareMovementTest extends TestCase
 
         $this->actingAs($this->chief())
             ->post(route('spares.receipt', $item), [
+                'idempotency_key' => (string) Str::uuid(),
                 'quantity' => '2.50',
                 'reason' => 'Opening receipt',
             ])
@@ -82,6 +84,7 @@ class SpareMovementTest extends TestCase
 
         $this->actingAs($this->chief())
             ->post(route('spares.adjustment', $item), [
+                'idempotency_key' => (string) Str::uuid(),
                 'quantity_delta' => '-1.00',
                 'reason' => 'Damaged stock removed',
             ])
@@ -92,6 +95,7 @@ class SpareMovementTest extends TestCase
 
         $this->actingAs($this->chief())
             ->post(route('spares.adjustment', $item), [
+                'idempotency_key' => (string) Str::uuid(),
                 'quantity_delta' => '0.50',
                 'reason' => 'Stock count correction',
             ])
@@ -107,6 +111,7 @@ class SpareMovementTest extends TestCase
 
         $this->actingAs($this->chief())
             ->post(route('spares.adjustment', $item), [
+                'idempotency_key' => (string) Str::uuid(),
                 'quantity_delta' => '0.00',
                 'reason' => 'No change',
             ])
@@ -114,6 +119,7 @@ class SpareMovementTest extends TestCase
 
         $this->actingAs($this->chief())
             ->post(route('spares.adjustment', $item), [
+                'idempotency_key' => (string) Str::uuid(),
                 'quantity_delta' => '-2.00',
                 'reason' => 'Too much',
             ])
@@ -130,6 +136,7 @@ class SpareMovementTest extends TestCase
 
         $this->actingAs($this->tech2())
             ->post(route('work-orders.spares.store', $workOrder), [
+                'idempotency_key' => (string) Str::uuid(),
                 'spare_item_id' => $item->id,
                 'quantity' => '2.00',
                 'reason' => 'Issued during repair',
@@ -156,6 +163,7 @@ class SpareMovementTest extends TestCase
 
         $this->actingAs($this->chief())
             ->post(route('work-orders.spares.store', $workOrder), [
+                'idempotency_key' => (string) Str::uuid(),
                 'spare_item_id' => $item->id,
                 'quantity' => '1.00',
             ])
@@ -175,6 +183,7 @@ class SpareMovementTest extends TestCase
 
         $this->actingAs($this->tech2())
             ->post(route('work-orders.spares.store', $workOrder), [
+                'idempotency_key' => (string) Str::uuid(),
                 'spare_item_id' => $item->id,
                 'quantity' => '2.00',
             ])
@@ -192,6 +201,7 @@ class SpareMovementTest extends TestCase
 
         $this->actingAs($this->chief())
             ->post(route('work-orders.spares.store', $this->workOrder('WO-0002')), [
+                'idempotency_key' => (string) Str::uuid(),
                 'spare_item_id' => $item->id,
                 'quantity' => '1.00',
             ])
@@ -209,6 +219,7 @@ class SpareMovementTest extends TestCase
         foreach (['0', '-1', '1.234'] as $quantity) {
             $this->actingAs($this->chief())
                 ->post(route('work-orders.spares.store', $workOrder), [
+                    'idempotency_key' => (string) Str::uuid(),
                     'spare_item_id' => $item->id,
                     'quantity' => $quantity,
                 ])
@@ -226,6 +237,7 @@ class SpareMovementTest extends TestCase
 
         $this->actingAs($this->chief())
             ->post(route('work-orders.spares.store', $workOrder), [
+                'idempotency_key' => (string) Str::uuid(),
                 'spare_item_id' => $item->id,
                 'quantity' => '1.00',
             ])
@@ -241,6 +253,7 @@ class SpareMovementTest extends TestCase
 
         $this->actingAs($this->chief())
             ->post(route('work-orders.spares.store', $workOrder), [
+                'idempotency_key' => (string) Str::uuid(),
                 'spare_item_id' => $item->id,
                 'quantity' => '1.00',
             ])
@@ -256,6 +269,7 @@ class SpareMovementTest extends TestCase
 
         $this->actingAs($this->tech1())
             ->post(route('work-orders.spares.store', $workOrder), [
+                'idempotency_key' => (string) Str::uuid(),
                 'spare_item_id' => $item->id,
                 'quantity' => '1.00',
             ])
@@ -270,15 +284,16 @@ class SpareMovementTest extends TestCase
         $workOrder = $this->workOrder('WO-0002');
 
         $this->actingAs($this->viewer())
-            ->post(route('spares.receipt', $item), ['quantity' => '1.00'])
+            ->post(route('spares.receipt', $item), ['idempotency_key' => (string) Str::uuid(), 'quantity' => '1.00'])
             ->assertForbidden();
 
         $this->actingAs($this->viewer())
-            ->post(route('spares.adjustment', $item), ['quantity_delta' => '1.00', 'reason' => 'Not allowed'])
+            ->post(route('spares.adjustment', $item), ['idempotency_key' => (string) Str::uuid(), 'quantity_delta' => '1.00', 'reason' => 'Not allowed'])
             ->assertForbidden();
 
         $this->actingAs($this->viewer())
             ->post(route('work-orders.spares.store', $workOrder), [
+                'idempotency_key' => (string) Str::uuid(),
                 'spare_item_id' => $item->id,
                 'quantity' => '1.00',
             ])
@@ -290,8 +305,9 @@ class SpareMovementTest extends TestCase
         $item = $this->item('SP-001');
         $workOrder = $this->workOrder('WO-0002');
 
-        $this->post(route('spares.receipt', $item), ['quantity' => '1.00'])->assertRedirect('/login');
+        $this->post(route('spares.receipt', $item), ['idempotency_key' => (string) Str::uuid(), 'quantity' => '1.00'])->assertRedirect('/login');
         $this->post(route('work-orders.spares.store', $workOrder), [
+            'idempotency_key' => (string) Str::uuid(),
             'spare_item_id' => $item->id,
             'quantity' => '1.00',
         ])->assertRedirect('/login');
@@ -310,6 +326,7 @@ class SpareMovementTest extends TestCase
 
         $this->actingAs($this->tech2())
             ->post(route('work-orders.spares.store', $workOrder), [
+                'idempotency_key' => (string) Str::uuid(),
                 'spare_item_id' => $item->id,
                 'quantity' => '1.00',
             ])
@@ -330,7 +347,7 @@ class SpareMovementTest extends TestCase
         $item->update(['is_active' => false]);
 
         $this->actingAs($this->chief())
-            ->post(route('spares.receipt', $item), ['quantity' => '1.00'])
+            ->post(route('spares.receipt', $item), ['idempotency_key' => (string) Str::uuid(), 'quantity' => '1.00'])
             ->assertSessionHasErrors('spare_item_id');
 
         $this->assertSame('10.00', (string) $item->refresh()->quantity_on_hand);

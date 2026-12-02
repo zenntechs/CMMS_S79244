@@ -126,12 +126,19 @@ class SpareItemController extends Controller
         $this->authorize('receive', $spareItem);
 
         try {
-            $service->receipt($spareItem, $request->validated()['quantity'], $request->user(), $request->validated()['reason'] ?? null);
+            $result = $service->receipt(
+                $spareItem,
+                $request->validated()['quantity'],
+                $request->user(),
+                $request->validated()['reason'] ?? null,
+                $request->validated()['idempotency_key'],
+            );
         } catch (ValidationException $exception) {
             return redirect()->back()->withInput()->withErrors($exception->errors());
         }
 
-        return redirect()->route('spares.show', $spareItem)->with('status', 'Stock received.');
+        return redirect()->route('spares.show', $spareItem)
+            ->with('status', $result->replayed ? 'This stock receipt was already processed.' : 'Stock received.');
     }
 
     public function adjust(AdjustSpareRequest $request, SpareItem $spareItem, SpareMovementService $service): RedirectResponse
@@ -139,11 +146,18 @@ class SpareItemController extends Controller
         $this->authorize('adjust', $spareItem);
 
         try {
-            $service->adjust($spareItem, $request->validated()['quantity_delta'], $request->user(), $request->validated()['reason']);
+            $result = $service->adjust(
+                $spareItem,
+                $request->validated()['quantity_delta'],
+                $request->user(),
+                $request->validated()['reason'],
+                $request->validated()['idempotency_key'],
+            );
         } catch (ValidationException $exception) {
             return redirect()->back()->withInput()->withErrors($exception->errors());
         }
 
-        return redirect()->route('spares.show', $spareItem)->with('status', 'Stock adjusted.');
+        return redirect()->route('spares.show', $spareItem)
+            ->with('status', $result->replayed ? 'This stock adjustment was already processed.' : 'Stock adjusted.');
     }
 }

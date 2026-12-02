@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class SpareMovementIntegrityTest extends TestCase
@@ -41,16 +42,19 @@ class SpareMovementIntegrityTest extends TestCase
         ]);
 
         $this->actingAs($this->chief())->post(route('spares.receipt', $item), [
+            'idempotency_key' => (string) Str::uuid(),
             'quantity' => '10.00',
             'reason' => 'Opening receipt',
         ])->assertRedirect();
 
         $this->actingAs($this->chief())->post(route('spares.adjustment', $item), [
+            'idempotency_key' => (string) Str::uuid(),
             'quantity_delta' => '-1.25',
             'reason' => 'Count correction',
         ])->assertRedirect();
 
         $this->actingAs($this->chief())->post(route('work-orders.spares.store', $this->workOrder('WO-0002')), [
+            'idempotency_key' => (string) Str::uuid(),
             'spare_item_id' => $item->id,
             'quantity' => '3.75',
         ])->assertRedirect();
@@ -72,9 +76,11 @@ class SpareMovementIntegrityTest extends TestCase
         ]);
 
         $this->actingAs($this->chief())->post(route('spares.receipt', $item), [
+            'idempotency_key' => (string) Str::uuid(),
             'quantity' => '0.10',
         ])->assertRedirect();
         $this->actingAs($this->chief())->post(route('spares.receipt', $item), [
+            'idempotency_key' => (string) Str::uuid(),
             'quantity' => '0.20',
         ])->assertRedirect();
 
@@ -87,7 +93,7 @@ class SpareMovementIntegrityTest extends TestCase
         $item = SpareItem::where('code', 'SP-001')->firstOrFail();
 
         $this->actingAs($this->chief())
-            ->post(route('spares.receipt', $item), ['quantity' => '1.234'])
+            ->post(route('spares.receipt', $item), ['idempotency_key' => (string) Str::uuid(), 'quantity' => '1.234'])
             ->assertSessionHasErrors('quantity');
 
         $this->assertSame('10.00', (string) $item->refresh()->quantity_on_hand);
@@ -98,7 +104,7 @@ class SpareMovementIntegrityTest extends TestCase
         $item = SpareItem::where('code', 'SP-001')->firstOrFail();
 
         $this->actingAs($this->chief())
-            ->post(route('spares.receipt', $item), ['quantity' => '99999999999.99'])
+            ->post(route('spares.receipt', $item), ['idempotency_key' => (string) Str::uuid(), 'quantity' => '99999999999.99'])
             ->assertSessionHasErrors('quantity');
 
         $this->assertSame('10.00', (string) $item->refresh()->quantity_on_hand);
@@ -111,6 +117,7 @@ class SpareMovementIntegrityTest extends TestCase
 
         $this->actingAs($this->chief())
             ->post(route('work-orders.spares.store', $workOrder), [
+                'idempotency_key' => (string) Str::uuid(),
                 'spare_item_id' => $item->id,
                 'quantity' => '0.50',
             ])
@@ -118,6 +125,7 @@ class SpareMovementIntegrityTest extends TestCase
 
         $this->actingAs($this->chief())
             ->post(route('work-orders.spares.store', $workOrder), [
+                'idempotency_key' => (string) Str::uuid(),
                 'spare_item_id' => $item->id,
                 'quantity' => '0.50',
             ])
@@ -138,6 +146,7 @@ class SpareMovementIntegrityTest extends TestCase
 
         $this->actingAs($this->chief())
             ->post(route('work-orders.spares.store', $workOrder), [
+                'idempotency_key' => (string) Str::uuid(),
                 'spare_item_id' => $item->id,
                 'quantity' => '1.00',
             ])
@@ -157,6 +166,7 @@ class SpareMovementIntegrityTest extends TestCase
 
         $this->actingAs($this->chief())
             ->post(route('work-orders.spares.store', $workOrder), [
+                'idempotency_key' => (string) Str::uuid(),
                 'spare_item_id' => $item->id,
                 'quantity' => '2.00',
             ])

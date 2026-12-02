@@ -191,6 +191,7 @@
             @can('issueSpare', $workOrder)
                 <form method="POST" action="{{ route('work-orders.spares.store', $workOrder) }}" class="mt-4 grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-4" onsubmit="const button=this.querySelector('button[type=submit]'); if(button){button.disabled=true;button.textContent='Processing...';}">
                     @csrf
+                    <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', (string) \Illuminate\Support\Str::uuid()) }}">
                     <div class="sm:col-span-2">
                         <label for="spare_item_id" class="block text-sm font-medium text-slate-700">Spare item</label>
                         <select name="spare_item_id" id="spare_item_id" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">

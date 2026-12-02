@@ -54,6 +54,7 @@
             <div class="grid gap-4 sm:grid-cols-2">
                 <form method="POST" action="{{ route('spares.receipt', $spareItem) }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3" onsubmit="const button=this.querySelector('button[type=submit]'); if(button){button.disabled=true;button.textContent='Processing...';}">
                     @csrf
+                    <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', (string) \Illuminate\Support\Str::uuid()) }}">
                     <h2 class="text-sm font-semibold text-slate-700">Receive stock</h2>
                     <div>
                         <label for="receipt_quantity" class="block text-sm font-medium text-slate-700">Quantity</label>
@@ -68,6 +69,7 @@
 
                 <form method="POST" action="{{ route('spares.adjustment', $spareItem) }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3" onsubmit="const button=this.querySelector('button[type=submit]'); if(button){button.disabled=true;button.textContent='Processing...';}">
                     @csrf
+                    <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', (string) \Illuminate\Support\Str::uuid()) }}">
                     <h2 class="text-sm font-semibold text-slate-700">Adjust stock</h2>
                     <div>
                         <label for="adjustment_quantity_delta" class="block text-sm font-medium text-slate-700">Quantity delta (+/-)</label>

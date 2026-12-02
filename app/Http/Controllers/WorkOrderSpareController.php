@@ -19,13 +19,21 @@ class WorkOrderSpareController extends Controller
         $spareItem = SpareItem::findOrFail($request->validated()['spare_item_id']);
 
         try {
-            $service->issue($spareItem, $workOrder, $request->validated()['quantity'], $request->user(), $request->validated()['reason'] ?? null);
+            $result = $service->issue(
+                $spareItem,
+                $workOrder,
+                $request->validated()['quantity'],
+                $request->user(),
+                $request->validated()['reason'] ?? null,
+                $request->validated()['idempotency_key'],
+            );
         } catch (ValidationException $exception) {
             return redirect()->back()->withInput()->withErrors($exception->errors());
         } catch (AuthorizationException $exception) {
             return redirect()->back()->withInput()->withErrors(['work_order' => $exception->getMessage()]);
         }
 
-        return redirect()->route('work-orders.show', $workOrder)->with('status', 'Spare part issued to work order.');
+        return redirect()->route('work-orders.show', $workOrder)
+            ->with('status', $result->replayed ? 'This spare issue was already processed.' : 'Spare part issued to work order.');
     }
 }
