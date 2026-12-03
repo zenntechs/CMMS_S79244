@@ -341,3 +341,18 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-076 | Operational preservation is proven by restoring the pre-migration backup to a scratch database | Accepted | All 11 existing operational tables matched; only the expected `migrations` row changed; the scratch database was removed. |
 | ADR-077 | Phase 9 application scope is accepted with deployment security blockers still tracked | Accepted | Credential rotation, file permissions, cookie isolation and Phase 11 TLS/HSTS/trusted-proxy/CSP work remain public-deployment items. |
 | ADR-078 | The Phase 7 “spare item first” lock-order sentence is superseded by the committed code order | Accepted | The Phase 7B checkpoint already locks work order then spare item for issues; current closure and idempotency paths follow the same consistent order. |
+
+---
+
+## 22. Phase 9A.1 UI foundation decisions (2–3 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-079 | The UI direction is Professional Maritime Enterprise | Accepted | Restrained maritime navy/cyan palette, operational clarity and no decorative invented data. |
+| ADR-080 | Design tokens are defined CSS-first for Tailwind v4 | Accepted | Semantic CSS variables cover surfaces, text, borders, actions, status, sidebar and shadows in both themes. |
+| ADR-081 | Dark mode is class-based with a browser-local preference and system fallback | Accepted | `html.dark`, `cmms-theme`, `prefers-color-scheme`, and a pre-paint head bootstrap prevent theme flash. |
+| ADR-082 | The application shell uses a collapsible sidebar and a responsive drawer without a JS framework | Accepted | Vanilla `resources/js/app.js` provides persistence, Escape handling, focus return and scroll lock. |
+| ADR-083 | Reusable presentation components live under `x-ui.*` | Accepted | Buttons, cards, alerts, badges, inputs, page headers, empty states and nav links are Blade-only and route-agnostic. |
+| ADR-084 | Legacy module markup is retained for 9A.1 with a scoped dark compatibility layer | Accepted | Module screens remain functional and legible until their scheduled rebuild in 9A.2–9A.4. |
+| ADR-085 | Phase 9A.1 introduces no new dependency, migration or role change | Accepted | Existing Vite/Tailwind/font tooling is reused; authentication, authorization and idempotency contracts are untouched. |
+| ADR-086 | Meter readings do not receive an invented standalone route | Accepted | The existing per-asset readings route remains the only access path; no fake navigation destination is created. |

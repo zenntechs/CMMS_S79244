@@ -3,61 +3,56 @@
 @section('title', 'Sign in')
 
 @section('content')
-    <h1 class="text-xl font-semibold tracking-tight text-slate-900">Sign in</h1>
-    <p class="mt-1 text-sm text-slate-600">Use your assigned Shipyard CMMS account.</p>
+    <div class="app-card p-6 sm:p-8">
+        <div class="mb-7">
+            <span class="inline-flex items-center gap-2 rounded-full bg-[var(--primary-soft)] px-3 py-1 text-xs font-semibold text-[var(--primary)]">
+                <span class="h-1.5 w-1.5 rounded-full bg-[var(--accent)]"></span>
+                Secure operations access
+            </span>
+            <h1 class="mt-4 text-2xl font-semibold tracking-tight text-[var(--ink)]">Sign in</h1>
+            <p class="mt-1.5 text-sm text-[var(--ink-muted)]">Use your assigned Shipyard CMMS account to continue.</p>
+        </div>
 
-    <form method="POST" action="{{ route('login') }}" class="mt-6 space-y-5">
-        @csrf
+        <form method="POST" action="{{ route('login') }}" class="space-y-5">
+            @csrf
 
-        <div>
-            <label for="email" class="block text-sm font-medium text-slate-700">Email address</label>
-            <input
-                id="email"
+            <x-ui.input
                 name="email"
+                label="Email address"
                 type="email"
-                value="{{ old('email') }}"
+                :value="old('email')"
                 required
                 autofocus
                 autocomplete="username"
-                aria-describedby="@error('email') email-error @enderror"
-                class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
-            >
-            @error('email')
-                <p id="email-error" class="mt-2 text-sm text-red-700">{{ $message }}</p>
-            @enderror
-        </div>
+                :error="$errors->first('email')"
+            />
 
-        <div>
-            <label for="password" class="block text-sm font-medium text-slate-700">Password</label>
-            <input
-                id="password"
+            <x-ui.input
                 name="password"
+                label="Password"
                 type="password"
                 required
                 autocomplete="current-password"
-                aria-describedby="@error('password') password-error @enderror"
-                class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
-            >
-            @error('password')
-                <p id="password-error" class="mt-2 text-sm text-red-700">{{ $message }}</p>
-            @enderror
-        </div>
+                :error="$errors->first('password')"
+            />
 
-        <label class="flex items-center gap-2 text-sm text-slate-700">
-            <input
-                type="checkbox"
-                name="remember"
-                value="1"
-                class="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-            >
-            Remember me
-        </label>
+            <div class="flex items-center justify-between gap-3">
+                <label class="flex items-center gap-2 text-sm text-[var(--ink-muted)]">
+                    <input
+                        type="checkbox"
+                        name="remember"
+                        value="1"
+                        class="h-4 w-4 rounded border-[var(--border-strong)] text-[var(--primary)] accent-[var(--primary)]"
+                    >
+                    Remember me
+                </label>
+            </div>
 
-        <button
-            type="submit"
-            class="w-full rounded-md bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
-        >
-            Sign in
-        </button>
-    </form>
+            <x-ui.button type="submit" class="w-full">Sign in</x-ui.button>
+        </form>
+
+        <p class="mt-6 border-t border-[var(--border)] pt-5 text-center text-xs text-[var(--ink-subtle)]">
+            Access is restricted to authorised Chief Engineer, Technician and Viewer accounts.
+        </p>
+    </div>
 @endsection

@@ -1,0 +1,170 @@
+# Shipyard CMMS — UI Design System
+
+**Phase:** 9A.1 foundation
+**Direction:** Professional Maritime Enterprise
+**Stack:** Laravel Blade, Tailwind CSS v4, Vite, locally hosted Instrument Sans
+
+## 1. Principles
+
+1. Operational clarity before decoration. Data, state and actions are the visual
+   hierarchy.
+2. Maritime character is restrained: navy surfaces, a cyan accent, an anchor mark and
+   subtle chart-like linework.
+3. Light and dark themes are first-class and share the same semantic tokens.
+4. Every reusable element must work for Chief Engineer, Technician and Viewer without
+   changing authorization.
+5. No invented metrics, fake notifications, decorative charts or non-functional
+   controls.
+
+## 2. Colour palette
+
+### Brand and neutrals
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--canvas` | `#F8FAFC` | `#070D18` | Page background |
+| `--surface` | `#FFFFFF` | `#0F1A2B` | Cards, inputs, top bar |
+| `--surface-muted` | `#F1F5F9` | `#132136` | Table heads, hover, subtle panels |
+| `--border` | `#E2E8F0` | `#1E2F47` | Dividers and card borders |
+| `--border-strong` | `#CBD5E1` | `#2B405C` | Input borders |
+| `--ink` | `#0F172A` | `#E6EDF7` | Primary text |
+| `--ink-muted` | `#475569` | `#AEBCCF` | Secondary text |
+| `--ink-subtle` | `#64748B` | `#8B9DB4` | Hints and metadata |
+| `--primary` | `#0369A1` | `#38BDF8` | Primary action and focus |
+| `--accent` | `#06B6D4` | `#22D3EE` | Brand accent and active rail |
+| `--sidebar` | `#0F172A` | `#050A13` | Sidebar gradient start |
+| `--sidebar-end` | `#111D31` | `#0B1422` | Sidebar gradient end |
+
+The approved palette anchors are maritime navy `#0F172A`, ocean blue `#0369A1`,
+marine cyan `#06B6D4` and slate `#64748B`.
+
+### Status mapping
+
+| Business state | Tone | Visual |
+|---|---|---|
+| Normal / OK / closed / not due | `success` | Green |
+| Due soon / below reorder | `warning` | Amber |
+| Overdue / destructive | `danger` | Red |
+| In progress / informational | `info` | Blue |
+| Inactive / neutral / open | `neutral` | Slate |
+
+Status tones are presentation only. They do not add or change business states.
+
+## 3. Typography and spacing
+
+- Family: Instrument Sans, self-hosted through the existing Vite font plugin.
+- Body: 14–16 px with 1.5–1.6 line height.
+- Page title: 24 px semibold, tight tracking.
+- Section heading: 14–16 px semibold.
+- Metadata: 12 px, muted colour.
+- Spacing rhythm: 4, 8, 12, 16, 24, 32, 40 px. Main content uses 16/24/32 px
+  responsive padding.
+- Radius: 10 px controls, 12 px alerts, 16 px cards, full pills for badges.
+- Shadow: one soft card shadow (`--shadow-card`); no neon or heavy elevation.
+
+## 4. Theme implementation
+
+- `html.dark` activates the dark token set.
+- Tailwind v4 custom variant: `@custom-variant dark (&:where(.dark, .dark *));`
+- Preference key: `cmms-theme` with values `light` or `dark`.
+- No stored preference uses `matchMedia('(prefers-color-scheme: dark)')`.
+- `resources/views/partials/theme-bootstrap.blade.php` runs before stylesheet paint to
+  prevent a flash of the wrong theme.
+- `resources/js/app.js` synchronises labels, persists toggles and reacts to system
+  changes only when no explicit preference exists.
+- Toggle contract: `[data-theme-toggle]`, `aria-pressed`, dynamic `aria-label`,
+  sun/moon icons.
+- CSP is unchanged. The bootstrap is covered by the existing style/script policy; no
+  new external origin was added.
+
+## 5. Layout architecture
+
+- `.app-shell` owns the desktop collapse state (`data-collapsed`).
+- `.app-sidebar` is a sticky 18 rem maritime panel on desktop and a fixed drawer below
+  1024 px.
+- `.app-topbar` contains navigation controls, breadcrumb, theme toggle, account context
+  and the CSRF-protected sign-out form.
+- Main content is padded and constrained by the shell; pages provide their own headers.
+- Mobile drawer: overlay, close button, Escape support, focus return and body scroll
+  lock. Desktop collapse is persisted in local storage.
+
+## 6. Component contracts
+
+| Component | Usage |
+|---|---|
+| `<x-icon name="..." />` | Inline local SVG, inherits `currentColor` |
+| `<x-ui.button variant="primary\|secondary\|danger\|ghost" size="sm" href="...">` | Actions and links |
+| `<x-ui.card>` | Surface panel; `:padded="false"` for custom headers |
+| `<x-ui.alert tone="success\|warning\|danger\|info">` | Flash and inline messages |
+| `<x-ui.status-badge tone="success\|warning\|danger\|info\|neutral" :dot="true">` | State pills |
+| `<x-ui.page-header title="..." :description="..." :breadcrumbs="[...]">` | Page heading and actions slot |
+| `<x-ui.empty-state title="..." description="..." />` | No-data state |
+| `<x-ui.input name="..." label="..." :error="..." hint="..." />` | Labelled form input |
+| `<x-ui.nav-link href="..." icon="..." :active="...">` | Grouped sidebar link |
+
+Existing forms keep their names, methods, CSRF tokens, route parameters and hidden
+idempotency fields.
+
+## 7. Utility classes
+
+| Class | Purpose |
+|---|---|
+| `.app-card` | Bordered surface with card shadow |
+| `.app-card-header` / `.app-card-body` | Panel sections |
+| `.app-label` / `.app-input` / `.app-help` / `.app-error` | Form controls |
+| `.btn` + `.btn-primary` etc. | Buttons |
+| `.badge` + tones | Status pills |
+| `.app-table` | Optional semantic table styling for rebuilt modules |
+| `.skip-link` | Keyboard skip-to-content link |
+
+## 8. Accessibility
+
+- Visible focus ring on all interactive elements via `:focus-visible`.
+- Skip link to `#main-content`.
+- Native buttons and links; no click-only divs.
+- Drawer controls use `aria-controls` and `aria-expanded`; theme uses `aria-pressed`.
+- Form errors are linked with `aria-describedby` and marked `aria-invalid`.
+- Decorative icons are `aria-hidden`.
+- Text contrast measured above WCAG AA for body and navigation pairs in both themes.
+- Reduced-motion preference disables non-essential transitions.
+
+## 9. Legacy compatibility layer
+
+Module screens from Phases 0–9 still use slate/white utility classes. A scoped dark
+compatibility layer maps common surfaces, text, borders, dividers, status backgrounds
+and focus rings to semantic tokens. It exists only until those screens are rebuilt in
+9A.2–9A.4 and must not be treated as the long-term styling approach for new work.
+
+## 10. Responsive rules
+
+- Desktop ≥ 1024 px: sticky sidebar, optional 80 px icon rail.
+- Tablet 768–1023 px: drawer navigation, single-column content where legacy grids
+  require it.
+- Mobile < 768 px: drawer navigation, stacked cards, scrollable table containers.
+- No page-level horizontal overflow; wide tables scroll inside their own container.
+
+## 11. Build and assets
+
+- Install with `npm ci`.
+- Production build with `npm run build`.
+- In this Docker setup `public/build` is a Compose asset volume, so the verified build
+  is synchronised into that volume. Fonts are emitted locally into the build.
+- No new UI framework or CDN dependency is used.
+
+Exact development commands:
+
+```bash
+cd /home/zensworth/laravel/dev/CMMS_S79244
+npm ci
+npm run build
+
+cd /home/zensworth/laravel/dev-CMMS_S79244
+docker compose -p cmms_s79244-dev cp ../dev/CMMS_S79244/public/build/. app:/var/www/html/public/build/
+```
+
+The Vite manifest and assets are generated entirely from tracked source files. Compiled
+output is intentionally not committed. A clean clone must create `public/build` during
+`npm run build`; if a host directory has been created by Docker as another user, that
+directory ownership must be corrected or the build output copied in from a temporary
+Vite `--outDir` before synchronising. Clean-install asset ownership is carried to
+Phase 10 as an environment concern.
