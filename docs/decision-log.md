@@ -356,3 +356,18 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-084 | Legacy module markup is retained for 9A.1 with a scoped dark compatibility layer | Accepted | Module screens remain functional and legible until their scheduled rebuild in 9A.2–9A.4. |
 | ADR-085 | Phase 9A.1 introduces no new dependency, migration or role change | Accepted | Existing Vite/Tailwind/font tooling is reused; authentication, authorization and idempotency contracts are untouched. |
 | ADR-086 | Meter readings do not receive an invented standalone route | Accepted | The existing per-asset readings route remains the only access path; no fake navigation destination is created. |
+
+---
+
+## 23. Phase 9A.2 operational UI decisions (3 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-087 | Dashboard presents only aggregates already supplied by `DashboardController` | Accepted | No fabricated trends, targets, sparklines or cross-unit stock totals were added; the spare metric remains a count of active item types. |
+| ADR-088 | Due status and plan progress reuse the authoritative `DueStatusCalculator` and `DueStatus` values | Accepted | Progress bars are presentation-only derivations from remaining days/hours and plan intervals, guarded for missing or zero data; no second scheduling calculation or invented due-soon threshold exists. |
+| ADR-089 | Vessel profile displays only persisted particulars | Accepted | The `Vessel` model stores code, name and description only, so no technical specifications, certificates or photographs were invented. |
+| ADR-090 | Meter readings remain on the existing per-asset route | Accepted | The asset detail page and its existing readings route are the only access paths; no standalone route or navigation item was created. |
+| ADR-091 | The readings chart plots only the real readings on the current page | Accepted | The chart is labelled as the current page and is not presented as a full-history trend; no synthetic points were added. |
+| ADR-092 | Status, criticality and progress presentation is isolated in reusable `x-ui.*` components | Accepted | `stat-card`, `progress-bar`, `criticality-badge`, `service-status-badge` and `due-state-badge` are Blade-only and do not alter business state. |
+| ADR-093 | Phase 9A.2 changes presentation only | Accepted | Routes, controllers, policies, validation, CSRF, idempotency fields, stock arithmetic, due semantics and security headers were not changed for visual reasons. |
+| ADR-094 | Dense module tables hide lower-priority columns on small screens | Accepted | Core operational values stay visible; hidden metadata is repeated in compact form or remains available on wider viewports. |

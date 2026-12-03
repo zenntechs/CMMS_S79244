@@ -3,63 +3,132 @@
 @section('title', 'Assets')
 
 @section('content')
-    <div class="space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Assets</h1>
-            @can('create', App\Models\Asset::class)
-                <a href="{{ route('assets.create') }}" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">New asset</a>
-            @endcan
-        </div>
+    @php
+        $hasFilters = request()->filled('search') || request()->filled('subsystem') || request()->filled('service_status');
+    @endphp
 
-        <form method="GET" action="{{ route('assets.index') }}" class="flex flex-wrap gap-3">
-            <input type="search" name="search" value="{{ request('search') }}" placeholder="Search code, name, subsystem"
-                   class="w-64 rounded-md border border-slate-300 px-3 py-2 text-sm">
-            <select name="subsystem" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                <option value="">All subsystems</option>
-                @foreach ($subsystems as $s)
-                    <option value="{{ $s }}" @selected(request('subsystem') === $s)>{{ $s }}</option>
-                @endforeach
-            </select>
-            <select name="service_status" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                <option value="">All statuses</option>
-                <option value="in_service" @selected(request('service_status') === 'in_service')>In service</option>
-                <option value="standby" @selected(request('service_status') === 'standby')>Standby</option>
-                <option value="withdrawn" @selected(request('service_status') === 'withdrawn')>Withdrawn</option>
-            </select>
-            <button type="submit" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Filter</button>
+    <x-ui.page-header
+        title="Asset registry"
+        description="Search and review vessel assets by subsystem, criticality and service status."
+    >
+        <x-slot:actions>
+            @can('create', App\Models\Asset::class)
+                <x-ui.button :href="route('assets.create')" variant="primary">New asset</x-ui.button>
+            @endcan
+        </x-slot:actions>
+    </x-ui.page-header>
+
+    <div class="space-y-5">
+        <form method="GET" action="{{ route('assets.index') }}" class="app-card p-4">
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_14rem_14rem_auto] xl:items-end">
+                <x-ui.input
+                    name="search"
+                    label="Search"
+                    type="search"
+                    :value="request('search')"
+                    placeholder="Code, name or subsystem"
+                />
+                <div>
+                    <label for="subsystem" class="app-label">Subsystem</label>
+                    <select id="subsystem" name="subsystem" class="app-input mt-1.5">
+                        <option value="">All subsystems</option>
+                        @foreach ($subsystems as $subsystem)
+                            <option value="{{ $subsystem }}" @selected(request('subsystem') === $subsystem)>{{ $subsystem }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="service_status" class="app-label">Service status</label>
+                    <select id="service_status" name="service_status" class="app-input mt-1.5">
+                        <option value="">All statuses</option>
+                        <option value="in_service" @selected(request('service_status') === 'in_service')>In service</option>
+                        <option value="standby" @selected(request('service_status') === 'standby')>Standby</option>
+                        <option value="withdrawn" @selected(request('service_status') === 'withdrawn')>Withdrawn</option>
+                    </select>
+                </div>
+                <div class="flex gap-2">
+                    <x-ui.button type="submit" variant="primary">Filter</x-ui.button>
+                    @if ($hasFilters)
+                        <x-ui.button :href="route('assets.index')" variant="secondary">Clear</x-ui.button>
+                    @endif
+                </div>
+            </div>
         </form>
 
-        <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50">
-                    <tr>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Code</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Name</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Subsystem</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Criticality</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Status</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Hour meter</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse ($assets as $asset)
-                        <tr>
-                            <td class="px-4 py-3 font-medium text-slate-900">
-                                <a href="{{ route('assets.show', $asset) }}" class="hover:underline">{{ $asset->code }}</a>
-                            </td>
-                            <td class="px-4 py-3 text-slate-700">{{ $asset->name }}</td>
-                            <td class="px-4 py-3 text-slate-600">{{ $asset->subsystem }}</td>
-                            <td class="px-4 py-3 text-slate-600">{{ $asset->criticality->label() }}</td>
-                            <td class="px-4 py-3 text-slate-600">{{ $asset->service_status->label() }}</td>
-                            <td class="px-4 py-3 text-slate-600">{{ $asset->has_hour_meter ? 'Yes' : 'No' }}</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No assets found.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <section class="app-card overflow-hidden" aria-labelledby="asset-results-heading">
+            <div class="app-card-header">
+                <div>
+                    <h2 id="asset-results-heading" class="text-sm font-semibold text-[var(--ink)]">Registered assets</h2>
+                    <p class="mt-0.5 text-xs text-[var(--ink-subtle)]">
+                        @if ($assets->total() > 0)
+                            Showing {{ $assets->firstItem() }}–{{ $assets->lastItem() }} of {{ $assets->total() }} {{ \Illuminate\Support\Str::plural('asset', $assets->total()) }}
+                        @else
+                            No matching assets
+                        @endif
+                    </p>
+                </div>
+                @if ($hasFilters)
+                    <x-ui.status-badge tone="info">Filtered results</x-ui.status-badge>
+                @endif
+            </div>
 
-        {{ $assets->links() }}
+            @if ($assets->isEmpty())
+                @if ($hasFilters)
+                    <x-ui.empty-state title="No assets match the selected filters." description="Try a broader search or clear the subsystem and service-status filters.">
+                        <x-ui.button :href="route('assets.index')" variant="secondary" size="sm">Clear filters</x-ui.button>
+                    </x-ui.empty-state>
+                @else
+                    <x-ui.empty-state title="No assets found." description="Assets registered to the vessel will appear here." />
+                @endif
+            @else
+                <div class="overflow-x-auto">
+                    <table class="app-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="hidden md:table-cell">Code</th>
+                                <th scope="col">Asset</th>
+                                <th scope="col" class="hidden lg:table-cell">Subsystem</th>
+                                <th scope="col" class="hidden md:table-cell">Criticality</th>
+                                <th scope="col" class="hidden md:table-cell">Service status</th>
+                                <th scope="col" class="md:hidden">Status</th>
+                                <th scope="col" class="hidden lg:table-cell">Hour meter</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($assets as $asset)
+                                <tr>
+                                    <td class="hidden whitespace-nowrap md:table-cell"><a href="{{ route('assets.show', $asset) }}">{{ $asset->code }}</a></td>
+                                    <td>
+                                        <a href="{{ route('assets.show', $asset) }}" class="block font-medium text-[var(--ink)] hover:text-[var(--primary)]">
+                                            <span class="mb-0.5 block text-xs font-semibold uppercase tracking-wide text-[var(--ink-subtle)] md:hidden">{{ $asset->code }}</span>
+                                            {{ $asset->name }}
+                                        </a>
+                                        @if ($asset->location)
+                                            <span class="mt-0.5 block text-xs text-[var(--ink-subtle)]">{{ $asset->location }}</span>
+                                        @endif
+                                    </td>
+                                    <td class="hidden lg:table-cell">{{ $asset->subsystem ?: '—' }}</td>
+                                    <td class="hidden md:table-cell"><x-ui.criticality-badge :criticality="$asset->criticality" /></td>
+                                    <td class="hidden md:table-cell"><x-ui.service-status-badge :status="$asset->service_status" /></td>
+                                    <td class="md:hidden">
+                                        <div class="flex flex-wrap gap-1">
+                                            <x-ui.criticality-badge :criticality="$asset->criticality" />
+                                            <x-ui.service-status-badge :status="$asset->service_status" />
+                                        </div>
+                                    </td>
+                                    <td class="hidden lg:table-cell">{{ $asset->has_hour_meter ? 'Yes ('.$asset->meter_unit.')' : 'No' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                @if ($assets->hasPages())
+                    <div class="border-t border-[var(--border)] px-4 py-3">
+                        {{ $assets->links() }}
+                    </div>
+                @endif
+            @endif
+        </section>
     </div>
 @endsection

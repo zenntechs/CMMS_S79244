@@ -3,17 +3,25 @@
 @section('title', 'Edit maintenance plan')
 
 @section('content')
-    <div class="mx-auto max-w-2xl space-y-6">
-        <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Edit maintenance plan {{ $plan->code }}</h1>
+    <x-ui.page-header
+        :title="'Edit maintenance plan '.$plan->code"
+        description="Update the plan trigger, maintenance interval, approved baseline or source label."
+    >
+        <x-slot:actions>
+            <x-ui.button :href="route('plans.show', $plan)" variant="secondary" size="sm">View plan</x-ui.button>
+        </x-slot:actions>
+    </x-ui.page-header>
 
-        <form method="POST" action="{{ route('plans.update', $plan) }}" class="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            @csrf
-            @method('PUT')
+    <form method="POST" action="{{ route('plans.update', $plan) }}" class="mx-auto max-w-3xl">
+        @csrf
+        @method('PUT')
+        <div class="app-card p-6">
             @include('plans._form', ['plan' => $plan])
-            <div class="flex justify-end gap-3">
-                <a href="{{ route('plans.show', $plan) }}" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</a>
-                <button type="submit" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Save changes</button>
-            </div>
-        </form>
-    </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap justify-end gap-2">
+            <x-ui.button :href="route('plans.show', $plan)" variant="secondary">Cancel</x-ui-button>
+            <x-ui.button type="submit" variant="primary">Save changes</x-ui.button>
+        </div>
+    </form>
 @endsection

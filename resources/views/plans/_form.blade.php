@@ -2,71 +2,69 @@
     $assets = $assets ?? \App\Models\Asset::orderBy('code')->get();
 @endphp
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="asset_id">Asset</label>
-    <select id="asset_id" name="asset_id" required class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-        @foreach ($assets as $a)
-            <option value="{{ $a->id }}" @selected(old('asset_id', $plan?->asset_id) === $a->id)>{{ $a->code }} — {{ $a->name }}{{ $a->has_hour_meter ? '' : ' (no hour meter)' }}</option>
-        @endforeach
-    </select>
-    @error('asset_id')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-</div>
+<div class="space-y-6">
+    <fieldset class="space-y-4">
+        <legend class="text-sm font-semibold text-[var(--ink)]">Plan identity</legend>
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="code">Code</label>
-    <input id="code" name="code" type="text" value="{{ old('code', $plan?->code) }}" required maxlength="20"
-           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-    @error('code')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-</div>
+        <div>
+            <label for="asset_id" class="app-label">Asset <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+            <select id="asset_id" name="asset_id" required class="app-input mt-1.5"
+                    @if ($errors->has('asset_id')) aria-invalid="true" aria-describedby="asset_id-error" @endif>
+                @foreach ($assets as $assetOption)
+                    <option value="{{ $assetOption->id }}" @selected(old('asset_id', $plan?->asset_id) === $assetOption->id)>{{ $assetOption->code }} — {{ $assetOption->name }}{{ $assetOption->has_hour_meter ? '' : ' (no hour meter)' }}</option>
+                @endforeach
+            </select>
+            <p class="app-help">Running-hour and dual plans require an asset with a running-hour meter.</p>
+            @error('asset_id')<p id="asset_id-error" class="app-error">{{ $message }}</p>@enderror
+        </div>
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="task_description">Task description</label>
-    <textarea id="task_description" name="task_description" required rows="3"
-              class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">{{ old('task_description', $plan?->task_description) }}</textarea>
-    @error('task_description')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-</div>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <x-ui.input name="code" label="Plan code" :value="$plan?->code" required maxlength="20" hint="Short unique plan identifier, for example P01." />
+        </div>
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="trigger_type">Trigger type</label>
-    <select id="trigger_type" name="trigger_type" required class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-        @foreach (\App\Enums\PlanTrigger::cases() as $t)
-            <option value="{{ $t->value }}" @selected(old('trigger_type', $plan?->trigger_type?->value) === $t->value)>{{ $t->label() }}</option>
-        @endforeach
-    </select>
-    @error('trigger_type')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-</div>
+        <div>
+            <label for="task_description" class="app-label">Task description <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+            <textarea id="task_description" name="task_description" required rows="3" class="app-input mt-1.5"
+                      @if ($errors->has('task_description')) aria-invalid="true" aria-describedby="task_description-error" @endif>{{ old('task_description', $plan?->task_description) }}</textarea>
+            @error('task_description')<p id="task_description-error" class="app-error">{{ $message }}</p>@enderror
+        </div>
+    </fieldset>
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="interval_days">Interval (days)</label>
-    <input id="interval_days" name="interval_days" type="number" min="1" value="{{ old('interval_days', $plan?->interval_days) }}"
-           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-    @error('interval_days')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-</div>
+    <fieldset class="space-y-4 border-t border-[var(--border)] pt-6">
+        <legend class="text-sm font-semibold text-[var(--ink)]">Maintenance trigger</legend>
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="interval_hours">Interval (hours)</label>
-    <input id="interval_hours" name="interval_hours" type="number" step="0.01" min="0.01" value="{{ old('interval_hours', $plan?->interval_hours) }}"
-           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-    @error('interval_hours')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-</div>
+        <div>
+            <label for="trigger_type" class="app-label">Trigger type <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+            <select id="trigger_type" name="trigger_type" required class="app-input mt-1.5"
+                    @if ($errors->has('trigger_type')) aria-invalid="true" aria-describedby="trigger_type-error" @enderror>
+                @foreach (\App\Enums\PlanTrigger::cases() as $trigger)
+                    <option value="{{ $trigger->value }}" @selected(old('trigger_type', $plan?->trigger_type?->value) === $trigger->value)>{{ $trigger->label() }}</option>
+                @endforeach
+            </select>
+            <p class="app-help">Calendar uses a date interval. Running hours uses meter readings. Dual uses both and becomes due when either threshold is reached (OR rule).</p>
+            @error('trigger_type')<p id="trigger_type-error" class="app-error">{{ $message }}</p>@enderror
+        </div>
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="last_completion_date">Last completion date</label>
-    <input id="last_completion_date" name="last_completion_date" type="date" value="{{ old('last_completion_date', $plan?->last_completion_date?->toDateString()) }}"
-           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-    @error('last_completion_date')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-</div>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <x-ui.input name="interval_days" label="Interval (days)" type="number" :value="$plan?->interval_days" min="1" hint="Used by calendar and dual plans." />
+            <x-ui.input name="interval_hours" label="Interval (hours)" type="number" step="0.01" :value="$plan?->interval_hours" min="0.01" hint="Used by running-hour and dual plans." />
+        </div>
+    </fieldset>
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="last_completion_hours">Last completion hours</label>
-    <input id="last_completion_hours" name="last_completion_hours" type="number" step="0.01" min="0" value="{{ old('last_completion_hours', $plan?->last_completion_hours) }}"
-           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-    @error('last_completion_hours')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-</div>
+    <fieldset class="space-y-4 border-t border-[var(--border)] pt-6">
+        <legend class="text-sm font-semibold text-[var(--ink)]">Last approved baseline</legend>
+        <p class="text-xs text-[var(--ink-subtle)]">The baseline anchors the next threshold. Calendar uses the last completion date; running-hour maintenance uses the last completion hours.</p>
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="source_label">Source label</label>
-    <input id="source_label" name="source_label" type="text" value="{{ old('source_label', $plan?->source_label ?? 'Synthetic teaching scenario') }}" required maxlength="120"
-           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-    @error('source_label')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+        <div class="grid gap-4 sm:grid-cols-2">
+            <x-ui.input name="last_completion_date" label="Last completion date" type="date" :value="$plan?->last_completion_date?->toDateString()" hint="Required for calendar and dual plans." />
+            <x-ui.input name="last_completion_hours" label="Last completion hours" type="number" step="0.01" :value="$plan?->last_completion_hours" min="0" hint="Required for running-hour and dual plans." />
+        </div>
+    </fieldset>
+
+    <fieldset class="border-t border-[var(--border)] pt-6">
+        <legend class="text-sm font-semibold text-[var(--ink)]">Source</legend>
+        <div class="mt-3">
+            <x-ui.input name="source_label" label="Source label" :value="$plan?->source_label ?? 'Synthetic teaching scenario'" required maxlength="120" hint="Records where the maintenance requirement originates." />
+        </div>
+    </fieldset>
 </div>

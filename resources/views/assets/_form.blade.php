@@ -2,66 +2,66 @@
     $vessels = $vessels ?? \App\Models\Vessel::orderBy('name')->get();
 @endphp
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="vessel_id">Vessel</label>
-    <select id="vessel_id" name="vessel_id" required class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-        @foreach ($vessels as $vessel)
-            <option value="{{ $vessel->id }}" @selected(old('vessel_id', $asset?->vessel_id) === $vessel->id)>{{ $vessel->name }}</option>
-        @endforeach
-    </select>
-    @error('vessel_id')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-</div>
+<div class="space-y-6">
+    <fieldset class="space-y-4">
+        <legend class="text-sm font-semibold text-[var(--ink)]">Asset identity</legend>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <label for="vessel_id" class="app-label">Vessel <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+                <select id="vessel_id" name="vessel_id" required class="app-input mt-1.5"
+                        @if ($errors->has('vessel_id')) aria-invalid="true" aria-describedby="vessel_id-error" @endif>
+                    @foreach ($vessels as $vessel)
+                        <option value="{{ $vessel->id }}" @selected(old('vessel_id', $asset?->vessel_id) === $vessel->id)>{{ $vessel->name }} ({{ $vessel->code }})</option>
+                    @endforeach
+                </select>
+                @error('vessel_id')<p id="vessel_id-error" class="app-error">{{ $message }}</p>@enderror
+            </div>
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="code">Code</label>
-    <input id="code" name="code" type="text" value="{{ old('code', $asset?->code) }}" required maxlength="20"
-           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-    @error('code')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-</div>
+            <x-ui.input name="code" label="Asset code" :value="$asset?->code" required maxlength="20" hint="Short operational identifier, for example A01." />
+        </div>
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="name">Name</label>
-    <input id="name" name="name" type="text" value="{{ old('name', $asset?->name) }}" required maxlength="120"
-           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-    @error('name')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-</div>
+        <x-ui.input name="name" label="Asset name" :value="$asset?->name" required maxlength="120" />
+        <x-ui.input name="subsystem" label="Subsystem" :value="$asset?->subsystem" required maxlength="80" hint="Engineering system used to group this asset, for example Propulsion." />
+    </fieldset>
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="subsystem">Subsystem</label>
-    <input id="subsystem" name="subsystem" type="text" value="{{ old('subsystem', $asset?->subsystem) }}" required maxlength="80"
-           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-    @error('subsystem')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-</div>
+    <fieldset class="space-y-4 border-t border-[var(--border)] pt-6">
+        <legend class="text-sm font-semibold text-[var(--ink)]">Classification and location</legend>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <x-ui.input name="location" label="Location" :value="$asset?->location" maxlength="120" hint="Physical location on board, where recorded." />
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="location">Location</label>
-    <input id="location" name="location" type="text" value="{{ old('location', $asset?->location) }}" maxlength="120"
-           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-    @error('location')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-</div>
+            <div>
+                <label for="criticality" class="app-label">Criticality <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+                <select id="criticality" name="criticality" required class="app-input mt-1.5"
+                        @if ($errors->has('criticality')) aria-invalid="true" aria-describedby="criticality-error" @endif>
+                    @foreach (\App\Enums\Criticality::cases() as $criticality)
+                        <option value="{{ $criticality->value }}" @selected(old('criticality', $asset?->criticality?->value) === $criticality->value)>{{ $criticality->label() }}</option>
+                    @endforeach
+                </select>
+                @error('criticality')<p id="criticality-error" class="app-error">{{ $message }}</p>@enderror
+            </div>
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="criticality">Criticality</label>
-    <select id="criticality" name="criticality" required class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-        @foreach (\App\Enums\Criticality::cases() as $c)
-            <option value="{{ $c->value }}" @selected(old('criticality', $asset?->criticality?->value) === $c->value)>{{ $c->label() }}</option>
-        @endforeach
-    </select>
-    @error('criticality')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-</div>
+            <div>
+                <label for="service_status" class="app-label">Service status <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+                <select id="service_status" name="service_status" required class="app-input mt-1.5"
+                        @if ($errors->has('service_status')) aria-invalid="true" aria-describedby="service_status-error" @endif>
+                    @foreach (\App\Enums\ServiceStatus::cases() as $serviceStatus)
+                        <option value="{{ $serviceStatus->value }}" @selected(old('service_status', $asset?->service_status?->value) === $serviceStatus->value)>{{ $serviceStatus->label() }}</option>
+                    @endforeach
+                </select>
+                @error('service_status')<p id="service_status-error" class="app-error">{{ $message }}</p>@enderror
+            </div>
+        </div>
+    </fieldset>
 
-<div>
-    <label class="block text-sm font-medium text-slate-700" for="service_status">Service status</label>
-    <select id="service_status" name="service_status" required class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-        @foreach (\App\Enums\ServiceStatus::cases() as $s)
-            <option value="{{ $s->value }}" @selected(old('service_status', $asset?->service_status?->value) === $s->value)>{{ $s->label() }}</option>
-        @endforeach
-    </select>
-    @error('service_status')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+    <fieldset class="border-t border-[var(--border)] pt-6">
+        <legend class="text-sm font-semibold text-[var(--ink)]">Metering</legend>
+        <label class="mt-3 flex items-start gap-3 text-sm text-[var(--ink)]">
+            <input type="checkbox" name="has_hour_meter" value="1" @checked(old('has_hour_meter', $asset?->has_hour_meter))
+                   class="mt-0.5 h-4 w-4 rounded border-[var(--border-strong)] text-[var(--primary)] focus:ring-[var(--ring)]">
+            <span>
+                <span class="font-medium">Has running-hour meter</span>
+                <span class="mt-0.5 block text-xs text-[var(--ink-subtle)]">Running-hour maintenance plans and meter readings require a meter.</span>
+            </span>
+        </label>
+    </fieldset>
 </div>
-
-<label class="flex items-center gap-2 text-sm text-slate-700">
-    <input type="checkbox" name="has_hour_meter" value="1" @checked(old('has_hour_meter', $asset?->has_hour_meter))
-           class="h-4 w-4 rounded border-slate-300 text-slate-900">
-    Has running-hour meter
-</label>

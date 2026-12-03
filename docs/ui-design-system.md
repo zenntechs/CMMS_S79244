@@ -1,6 +1,6 @@
 # Shipyard CMMS — UI Design System
 
-**Phase:** 9A.1 foundation
+**Phase:** 9A.1 foundation and 9A.2 operational modules
 **Direction:** Professional Maritime Enterprise
 **Stack:** Laravel Blade, Tailwind CSS v4, Vite, locally hosted Instrument Sans
 
@@ -101,9 +101,16 @@ Status tones are presentation only. They do not add or change business states.
 | `<x-ui.empty-state title="..." description="..." />` | No-data state |
 | `<x-ui.input name="..." label="..." :error="..." hint="..." />` | Labelled form input |
 | `<x-ui.nav-link href="..." icon="..." :active="...">` | Grouped sidebar link |
+| `<x-ui.stat-card label="..." :value="..." hint="..." icon="..." :href="...">` | Operational KPI card; links only when a real destination exists |
+| `<x-ui.progress-bar :value="0–100" tone="success\|warning\|danger" label="...">` | Presentation-only progress built from authoritative values |
+| `<x-ui.criticality-badge :criticality="$asset->criticality" />` | Asset criticality pill with its existing meaning |
+| `<x-ui.service-status-badge :status="$asset->service_status" />` | Asset service-status pill |
+| `<x-ui.due-state-badge :state="$dueStatus->state" />` | Due-state pill driven by the existing `DueState` |
 
 Existing forms keep their names, methods, CSRF tokens, route parameters and hidden
-idempotency fields.
+idempotency fields. Presentation components must not recalculate business state:
+progress and badges consume values already produced by models, enums and
+`DueStatusCalculator`.
 
 ## 7. Utility classes
 
@@ -115,6 +122,7 @@ idempotency fields.
 | `.btn` + `.btn-primary` etc. | Buttons |
 | `.badge` + tones | Status pills |
 | `.app-table` | Optional semantic table styling for rebuilt modules |
+| `.progress-track` / `.progress-fill` | Neutral track and tone-aware progress fill |
 | `.skip-link` | Keyboard skip-to-content link |
 
 ## 8. Accessibility
@@ -128,14 +136,29 @@ idempotency fields.
 - Text contrast measured above WCAG AA for body and navigation pairs in both themes.
 - Reduced-motion preference disables non-essential transitions.
 
-## 9. Legacy compatibility layer
+## 9. Module presentation rules
 
-Module screens from Phases 0–9 still use slate/white utility classes. A scoped dark
-compatibility layer maps common surfaces, text, borders, dividers, status backgrounds
-and focus rings to semantic tokens. It exists only until those screens are rebuilt in
-9A.2–9A.4 and must not be treated as the long-term styling approach for new work.
+- Dashboard values and distributions come only from controller aggregates; do not
+  invent trends, targets or cross-unit stock totals.
+- Vessel pages show only persisted fields (code, name, description) and derived
+  asset counts; do not invent technical particulars, photographs or certificates.
+- Maintenance status and progress must reuse `DueStatusCalculator` / `DueStatus`.
+  Progress bars are a visual derivation of remaining days/hours and plan intervals,
+  guarded for zero or missing data. Do not introduce a second due-soon threshold.
+- Meter readings stay on the existing per-asset route. The readings chart plots only
+  the real accepted readings on the current page and is labelled accordingly.
+- Dense tables keep core operational values visible on phones; lower-priority
+  columns may be hidden and repeated in compact form.
 
-## 10. Responsive rules
+## 10. Legacy compatibility layer
+
+Work orders, spare parts, reports and audit screens from Phases 0–9 still use
+slate/white utility classes. A scoped dark compatibility layer maps common surfaces,
+text, borders, dividers, status backgrounds and focus rings to semantic tokens. It
+exists only until those screens are rebuilt in 9A.3–9A.4 and must not be treated as
+the long-term styling approach for new work.
+
+## 11. Responsive rules
 
 - Desktop ≥ 1024 px: sticky sidebar, optional 80 px icon rail.
 - Tablet 768–1023 px: drawer navigation, single-column content where legacy grids
@@ -143,7 +166,7 @@ and focus rings to semantic tokens. It exists only until those screens are rebui
 - Mobile < 768 px: drawer navigation, stacked cards, scrollable table containers.
 - No page-level horizontal overflow; wide tables scroll inside their own container.
 
-## 11. Build and assets
+## 12. Build and assets
 
 - Install with `npm ci`.
 - Production build with `npm run build`.

@@ -3,90 +3,222 @@
 @section('title', $asset->code)
 
 @section('content')
-    <div class="space-y-6">
-        <div class="flex items-center justify-between">
-            <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ $asset->code }} — {{ $asset->name }}</h1>
+    <x-ui.page-header
+        :title="$asset->code.' · '.$asset->name"
+        :description="$asset->vessel->name.' · '.$asset->subsystem.($asset->location ? ' · '.$asset->location : '')"
+    >
+        <x-slot:actions>
+            <x-ui.button :href="route('assets.index')" variant="secondary" size="sm">Back to registry</x-ui.button>
             @can('update', $asset)
-                <a href="{{ route('assets.edit', $asset) }}" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Edit</a>
+                <x-ui.button :href="route('assets.edit', $asset)" variant="primary" size="sm">Edit asset</x-ui.button>
             @endcan
-        </div>
+        </x-slot:actions>
+    </x-ui.page-header>
 
-        <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <dl class="grid gap-4 sm:grid-cols-2">
-                <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Vessel</dt><dd class="mt-1 text-sm text-slate-900">{{ $asset->vessel->name }}</dd></div>
-                <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Subsystem</dt><dd class="mt-1 text-sm text-slate-900">{{ $asset->subsystem }}</dd></div>
-                <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Location</dt><dd class="mt-1 text-sm text-slate-900">{{ $asset->location ?? '—' }}</dd></div>
-                <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Criticality</dt><dd class="mt-1 text-sm text-slate-900">{{ $asset->criticality->label() }}</dd></div>
-                <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Service status</dt><dd class="mt-1 text-sm text-slate-900">{{ $asset->service_status->label() }}</dd></div>
-                <div><dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Hour meter</dt><dd class="mt-1 text-sm text-slate-900">{{ $asset->has_hour_meter ? 'Yes ('.$asset->meter_unit.')' : 'No' }}</dd></div>
-            </dl>
-        </div>
+    <div class="space-y-5">
+        <section class="app-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <x-ui.criticality-badge :criticality="$asset->criticality" />
+                    <x-ui.service-status-badge :status="$asset->service_status" />
+                    <x-ui.status-badge :tone="$asset->has_hour_meter ? 'info' : 'neutral'">
+                        {{ $asset->has_hour_meter ? 'Hour meter · '.$asset->meter_unit : 'No hour meter' }}
+                    </x-ui.status-badge>
+                </div>
+                <p class="text-xs text-[var(--ink-subtle)]">Vessel asset record</p>
+            </div>
+        </section>
+
+        <section class="grid gap-4 lg:grid-cols-5 lg:items-start" aria-label="Asset particulars">
+            <div class="app-card lg:col-span-3">
+                <div class="app-card-header">
+                    <h2 class="text-sm font-semibold text-[var(--ink)]">Asset particulars</h2>
+                </div>
+                <dl class="grid gap-x-6 gap-y-4 px-6 py-5 sm:grid-cols-2">
+                    <div>
+                        <dt class="app-label">Asset code</dt>
+                        <dd class="mt-1 text-sm font-semibold text-[var(--ink)]">{{ $asset->code }}</dd>
+                    </div>
+                    <div>
+                        <dt class="app-label">Asset name</dt>
+                        <dd class="mt-1 text-sm font-semibold text-[var(--ink)]">{{ $asset->name }}</dd>
+                    </div>
+                    <div>
+                        <dt class="app-label">Vessel</dt>
+                        <dd class="mt-1 text-sm text-[var(--ink)]">{{ $asset->vessel->name }} ({{ $asset->vessel->code }})</dd>
+                    </div>
+                    <div>
+                        <dt class="app-label">Subsystem</dt>
+                        <dd class="mt-1 text-sm text-[var(--ink)]">{{ $asset->subsystem ?: '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="app-label">Location</dt>
+                        <dd class="mt-1 text-sm text-[var(--ink)]">{{ $asset->location ?: '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="app-label">Criticality</dt>
+                        <dd class="mt-1"><x-ui.criticality-badge :criticality="$asset->criticality" /></dd>
+                    </div>
+                    <div>
+                        <dt class="app-label">Service status</dt>
+                        <dd class="mt-1"><x-ui.service-status-badge :status="$asset->service_status" /></dd>
+                    </div>
+                    <div>
+                        <dt class="app-label">Running-hour meter</dt>
+                        <dd class="mt-1 text-sm text-[var(--ink)]">{{ $asset->has_hour_meter ? 'Installed · '.$asset->meter_unit : 'Not installed' }}</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <div class="app-card lg:col-span-2">
+                <div class="app-card-header">
+                    <h2 class="text-sm font-semibold text-[var(--ink)]">Meter snapshot</h2>
+                    @if ($asset->has_hour_meter)
+                        <a href="{{ route('assets.readings.index', $asset) }}" class="text-sm font-medium text-[var(--primary)] hover:underline">Full history</a>
+                    @endif
+                </div>
+                <dl class="divide-y divide-[var(--border)]">
+                    <div class="flex items-start justify-between gap-4 px-6 py-3.5">
+                        <dt class="text-sm text-[var(--ink-subtle)]">Current hours</dt>
+                        <dd class="text-right text-sm font-semibold text-[var(--ink)]">{{ $asset->latestMeterReading ? number_format((float) $asset->latestMeterReading->reading_hours, 2) : '—' }}</dd>
+                    </div>
+                    <div class="flex items-start justify-between gap-4 px-6 py-3.5">
+                        <dt class="text-sm text-[var(--ink-subtle)]">Last accepted reading</dt>
+                        <dd class="text-right text-sm text-[var(--ink)]">{{ $asset->latestMeterReading?->localReadingAt()->toDateTimeString() ?? '—' }}</dd>
+                    </div>
+                    <div class="flex items-start justify-between gap-4 px-6 py-3.5">
+                        <dt class="text-sm text-[var(--ink-subtle)]">Recent readings</dt>
+                        <dd class="text-right text-sm text-[var(--ink)]">{{ $recentReadings->count() }} shown below</dd>
+                    </div>
+                    <div class="flex items-start justify-between gap-4 px-6 py-3.5">
+                        <dt class="text-sm text-[var(--ink-subtle)]">Maintenance plans</dt>
+                        <dd class="text-right text-sm text-[var(--ink)]">{{ $asset->maintenancePlans->count() }} {{ \Illuminate\Support\Str::plural('plan', $asset->maintenancePlans->count()) }}</dd>
+                    </div>
+                </dl>
+            </div>
+        </section>
 
         @if ($asset->has_hour_meter)
-            <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-                    <h2 class="text-sm font-semibold text-slate-900">Running-hour meter</h2>
-                    <a href="{{ route('assets.readings.index', $asset) }}" class="text-sm font-medium text-slate-700 hover:underline">Full history</a>
+            <section class="app-card" aria-labelledby="asset-meter-heading">
+                <div class="app-card-header">
+                    <div>
+                        <h2 id="asset-meter-heading" class="text-sm font-semibold text-[var(--ink)]">Running-hour readings</h2>
+                        <p class="mt-0.5 text-xs text-[var(--ink-subtle)]">Cumulative readings; values cannot decrease under the existing rules.</p>
+                    </div>
+                    <a href="{{ route('assets.readings.index', $asset) }}" class="text-sm font-medium text-[var(--primary)] hover:underline">Open meter readings</a>
                 </div>
-                <div class="space-y-4 px-4 py-4">
-                    <dl class="grid gap-4 sm:grid-cols-3">
-                        <div>
-                            <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Current hours</dt>
-                            <dd class="mt-1 text-sm font-medium text-slate-900">{{ $asset->latestMeterReading ? number_format((float) $asset->latestMeterReading->reading_hours, 2) : '—' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Last accepted reading</dt>
-                            <dd class="mt-1 text-sm text-slate-900">{{ $asset->latestMeterReading?->localReadingAt()->toDateTimeString() ?? '—' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Service status</dt>
-                            <dd class="mt-1 text-sm text-slate-900">{{ $asset->service_status->label() }}</dd>
-                        </div>
-                    </dl>
 
-                    @if ($recentReadings->isNotEmpty())
-                        <ul class="divide-y divide-slate-100 rounded-md border border-slate-200">
-                            @foreach ($recentReadings as $reading)
-                                <li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-                                    <span class="font-medium text-slate-900">{{ number_format((float) $reading->reading_hours, 2) }} h</span>
-                                    <span class="text-slate-600">{{ $reading->localReadingAt()->toDateTimeString() }}</span>
-                                    <span class="text-slate-500">{{ $reading->recordedBy?->name ?? '—' }}</span>
-                                </li>
+                @if ($recentReadings->isNotEmpty())
+                    <div class="overflow-x-auto">
+                        <table class="app-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Reading at</th>
+                                    <th scope="col">Running hours</th>
+                                    <th scope="col" class="hidden md:table-cell">Recorded by</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($recentReadings as $reading)
+                                    <tr>
+                                        <td>
+                                            <span class="whitespace-nowrap">{{ $reading->localReadingAt()->toDateTimeString() }}</span>
+                                            <span class="mt-0.5 block text-xs text-[var(--ink-subtle)] md:hidden">{{ $reading->recordedBy?->name ?? '—' }}</span>
+                                        </td>
+                                        <td class="font-medium text-[var(--ink)]">{{ number_format((float) $reading->reading_hours, 2) }}</td>
+                                        <td class="hidden md:table-cell">{{ $reading->recordedBy?->name ?? '—' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <x-ui.empty-state title="No meter readings recorded yet." description="Accepted running-hour readings will appear here with their timestamp and recorded-by information." />
+                @endif
+
+                @can('recordReading', $asset)
+                    <div class="border-t border-[var(--border)] bg-[var(--surface-muted)] px-6 py-5">
+                        <h3 class="text-sm font-semibold text-[var(--ink)]">Record a reading</h3>
+                        <p class="mt-1 text-xs text-[var(--ink-subtle)]">Enter the current cumulative running hours. The next value must be equal to or greater than the latest accepted reading.</p>
+                        <div class="mt-4">
+                            @include('readings._form')
+                        </div>
+                    </div>
+                @endcan
+            </section>
+        @endif
+
+        <section class="app-card" aria-labelledby="asset-plans-heading">
+            <div class="app-card-header">
+                <h2 id="asset-plans-heading" class="text-sm font-semibold text-[var(--ink)]">Maintenance plans</h2>
+                <a href="{{ route('plans.index') }}" class="text-sm font-medium text-[var(--primary)] hover:underline">View all plans</a>
+            </div>
+            @if ($asset->maintenancePlans->isEmpty())
+                <x-ui.empty-state title="No maintenance plans are linked to this asset." description="Plans created for this asset will appear here." />
+            @else
+                <div class="overflow-x-auto">
+                    <table class="app-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Plan</th>
+                                <th scope="col" class="hidden sm:table-cell">Task</th>
+                                <th scope="col">Trigger</th>
+                                <th scope="col" class="hidden md:table-cell">Interval</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($asset->maintenancePlans->sortBy('code') as $plan)
+                                <tr>
+                                    <td><a href="{{ route('plans.show', $plan) }}">{{ $plan->code }}</a></td>
+                                    <td class="hidden max-w-md sm:table-cell">{{ $plan->task_description }}</td>
+                                    <td>
+                                        {{ $plan->trigger_type->label() }}
+                                        <span class="mt-0.5 block text-xs text-[var(--ink-subtle)] md:hidden">
+                                            @if ($plan->usesCalendar() && $plan->interval_days)
+                                                {{ $plan->interval_days }} d
+                                            @endif
+                                            @if ($plan->usesCalendar() && $plan->usesHours() && $plan->interval_days && $plan->interval_hours)
+                                                or
+                                            @endif
+                                            @if ($plan->usesHours() && $plan->interval_hours !== null)
+                                                {{ number_format((float) $plan->interval_hours, 2) }} h
+                                            @endif
+                                        </span>
+                                    </td>
+                                    <td class="hidden whitespace-nowrap md:table-cell">
+                                        @if ($plan->usesCalendar() && $plan->interval_days)
+                                            {{ $plan->interval_days }} d
+                                        @endif
+                                        @if ($plan->usesCalendar() && $plan->usesHours() && $plan->interval_days && $plan->interval_hours)
+                                            <span class="text-[var(--ink-subtle)]">or</span>
+                                        @endif
+                                        @if ($plan->usesHours() && $plan->interval_hours !== null)
+                                            {{ number_format((float) $plan->interval_hours, 2) }} h
+                                        @endif
+                                        @if ((! $plan->usesCalendar() || ! $plan->interval_days) && (! $plan->usesHours() || $plan->interval_hours === null))
+                                            —
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <x-ui.status-badge :tone="$plan->is_active ? 'success' : 'neutral'" :dot="true">{{ $plan->is_active ? 'Active' : 'Inactive' }}</x-ui.status-badge>
+                                    </td>
+                                </tr>
                             @endforeach
-                        </ul>
-                    @endif
-
-                    @can('recordReading', $asset)
-                        <div class="rounded-md border border-slate-200 bg-slate-50 p-4">
-                            <h3 class="text-sm font-semibold text-slate-900">Record a reading</h3>
-                            <div class="mt-3">
-                                @include('readings._form')
-                            </div>
-                        </div>
-                    @endcan
+                        </tbody>
+                    </table>
                 </div>
-            </div>
-        @endif
+            @endif
+        </section>
 
-        @if ($asset->maintenancePlans->isNotEmpty())
-            <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div class="border-b border-slate-200 px-4 py-3"><h2 class="text-sm font-semibold text-slate-900">Maintenance plans</h2></div>
-                <ul class="divide-y divide-slate-100">
-                    @foreach ($asset->maintenancePlans as $plan)
-                        <li class="px-4 py-3 text-sm">
-                            <a href="{{ route('plans.show', $plan) }}" class="font-medium text-slate-900 hover:underline">{{ $plan->code }}</a>
-                            <span class="ml-2 text-slate-500">{{ $plan->trigger_type->label() }}</span>
-                        </li>
-                    @endforeach
-                </ul>
+        <section class="app-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-semibold text-[var(--ink)]">Work orders</h2>
+                    <p class="mt-0.5 text-sm text-[var(--ink-muted)]">Maintenance work recorded against this asset.</p>
+                </div>
+                <x-ui.button :href="route('work-orders.index', ['asset_id' => $asset->id])" variant="secondary" size="sm">View work orders</x-ui.button>
             </div>
-        @endif
-
-        <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div class="border-b border-slate-200 px-4 py-3"><h2 class="text-sm font-semibold text-slate-900">Work orders</h2></div>
-            <div class="px-4 py-3 text-sm">
-                <a href="{{ route('work-orders.index', ['asset_id' => $asset->id]) }}" class="font-medium text-slate-900 hover:underline">View work orders for this asset</a>
-            </div>
-        </div>
+        </section>
     </div>
 @endsection
