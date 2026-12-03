@@ -3,121 +3,207 @@
 @section('title', $spareItem->code)
 
 @section('content')
-    <div class="space-y-6">
-        <div class="flex items-center justify-between">
-            <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ $spareItem->code }}</h1>
+    @php
+        $quantity = (string) $spareItem->quantity_on_hand;
+        $reorder = (string) $spareItem->reorder_level;
+        $belowReorder = bccomp($quantity, $reorder, 2) < 0;
+        $isZero = bccomp($quantity, '0', 2) === 0;
+        $scaleMax = max((float) $quantity, (float) $reorder);
+        $currentPercent = $scaleMax > 0 ? min(100, ((float) $quantity / $scaleMax) * 100) : 0;
+        $reorderPercent = $scaleMax > 0 ? min(100, ((float) $reorder / $scaleMax) * 100) : 0;
+        $receiptKey = old('quantity') !== null ? old('idempotency_key') : (string) \Illuminate\Support\Str::uuid();
+        $adjustmentKey = old('quantity_delta') !== null ? old('idempotency_key') : (string) \Illuminate\Support\Str::uuid();
+    @endphp
+
+    <x-ui.page-header
+        :title="$spareItem->code"
+        :description="$spareItem->description"
+        :breadcrumbs="['Spare parts' => route('spares.index'), $spareItem->code => null]"
+    >
+        <x-slot:actions>
             @can('update', $spareItem)
-                <a href="{{ route('spares.edit', $spareItem) }}" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Edit</a>
+                <x-ui.button :href="route('spares.edit', $spareItem)" variant="secondary">Edit master data</x-ui.button>
             @endcan
+        </x-slot:actions>
+    </x-ui.page-header>
+
+    <div class="space-y-5">
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <x-ui.stat-card label="On hand" :value="number_format((float) $spareItem->quantity_on_hand, 2).' '.$spareItem->unit" hint="Authoritative stored balance" icon="spares" />
+            <x-ui.stat-card label="Reorder level" :value="number_format((float) $spareItem->reorder_level, 2).' '.$spareItem->unit" hint="Strictly below triggers a warning" icon="readings" />
+            <div class="app-card p-5">
+                <p class="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--ink-subtle)]">Stock status</p>
+                <div class="mt-2">
+                    @if (! $spareItem->is_active)
+                        <x-ui.status-badge tone="neutral" :dot="true">Inactive</x-ui.status-badge>
+                    @elseif ($belowReorder)
+                        <x-ui.status-badge tone="warning" :dot="true">Below reorder</x-ui.status-badge>
+                    @else
+                        <x-ui.status-badge tone="success" :dot="true">OK</x-ui.status-badge>
+                    @endif
+                </div>
+                <p class="mt-2 text-sm text-[var(--ink-muted)]">
+                    @if ($belowReorder)
+                        On hand is strictly below the reorder level.
+                    @else
+                        On hand is at or above the reorder level.
+                    @endif
+                </p>
+            </div>
+            <div class="app-card p-5">
+                <p class="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--ink-subtle)]">Item state</p>
+                <div class="mt-2">
+                    <x-ui.status-badge :tone="$spareItem->is_active ? 'success' : 'neutral'" :dot="true">{{ $spareItem->is_active ? 'Active' : 'Inactive' }}</x-ui.status-badge>
+                </div>
+                <p class="mt-2 text-sm text-[var(--ink-muted)]">{{ $spareItem->is_active ? 'Available for issue to active work orders.' : 'Inactive items cannot be issued.' }}</p>
+            </div>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <h2 class="mb-2 text-sm font-semibold text-slate-700">Item details</h2>
-                <dl class="space-y-1 text-sm">
-                    <div class="flex justify-between"><dt class="text-slate-500">Code</dt><dd>{{ $spareItem->code }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Description</dt><dd class="text-right">{{ $spareItem->description }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Unit</dt><dd>{{ $spareItem->unit }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Active</dt><dd>{{ $spareItem->is_active ? 'Yes' : 'No' }}</dd></div>
-                </dl>
+        <x-ui.card>
+            <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-semibold text-[var(--ink)]">Stock position</h2>
+                    <p class="mt-0.5 text-xs text-[var(--ink-subtle)]">Current stored balance against the reorder threshold.</p>
+                </div>
+                <x-ui.stock-status-badge :item="$spareItem" />
             </div>
-            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <h2 class="mb-2 text-sm font-semibold text-slate-700">Stock</h2>
-                <dl class="space-y-1 text-sm">
-                    <div class="flex justify-between"><dt class="text-slate-500">On hand</dt><dd>{{ number_format((float) $spareItem->quantity_on_hand, 2) }} {{ $spareItem->unit }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Reorder level</dt><dd>{{ number_format((float) $spareItem->reorder_level, 2) }} {{ $spareItem->unit }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Status</dt><dd>
-                        @if (! $spareItem->is_active)
-                            <span class="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">Inactive</span>
-                        @elseif ($spareItem->quantity_on_hand < $spareItem->reorder_level)
-                            <span class="rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800">Below reorder</span>
-                        @else
-                            <span class="rounded-full bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-800">OK</span>
+
+            @if ($scaleMax > 0)
+                <div class="mt-4">
+                    <div class="relative h-3 overflow-hidden rounded-full bg-[var(--surface-muted)]" role="img" aria-label="On hand {{ number_format((float) $spareItem->quantity_on_hand, 2) }} {{ $spareItem->unit }}, reorder level {{ number_format((float) $spareItem->reorder_level, 2) }} {{ $spareItem->unit }}">
+                        <div @class([
+                            'h-full rounded-full',
+                            'bg-[var(--warning)]' => $belowReorder && $spareItem->is_active,
+                            'bg-[var(--success)]' => ! $belowReorder && $spareItem->is_active,
+                            'bg-[var(--ink-subtle)]' => ! $spareItem->is_active,
+                        ]) style="width: {{ $currentPercent }}%"></div>
+                        @if ((float) $reorder > 0)
+                            <span class="absolute top-0 h-full w-0.5 bg-[var(--ink)]" style="left: calc({{ $reorderPercent }}% - 1px)" aria-hidden="true"></span>
                         @endif
-                    </dd></div>
-                </dl>
-                <p class="mt-3 text-xs text-slate-500">Stock balances change only through spare movements, not master-data edits.</p>
-            </div>
-        </div>
+                    </div>
+                    <div class="mt-2 flex flex-wrap justify-between gap-2 text-xs text-[var(--ink-subtle)]">
+                        <span>0 {{ $spareItem->unit }}</span>
+                        @if ((float) $reorder > 0)
+                            <span>Reorder at {{ number_format((float) $spareItem->reorder_level, 2) }} {{ $spareItem->unit }}</span>
+                        @else
+                            <span>No reorder level set</span>
+                        @endif
+                        <span>Shared scale: 0–{{ number_format($scaleMax, 2) }} {{ $spareItem->unit }}</span>
+                    </div>
+                    <p class="mt-2 text-xs text-[var(--ink-subtle)]">The shared scale shows the larger of on-hand and reorder level. It is not a maximum storage capacity.</p>
+                </div>
+            @else
+                <p class="mt-3 text-sm text-[var(--ink-muted)]">On hand and reorder level are both zero. Under the strict comparison rule this item is not below reorder.</p>
+            @endif
+
+            @if ($isZero)
+                <p class="mt-3 text-xs text-[var(--ink-subtle)]">Zero stock is reported separately; it does not change the authoritative reorder comparison.</p>
+            @endif
+        </x-ui.card>
 
         @if ($errors->any())
-            <div class="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                <ul class="list-inside list-disc space-y-1">
+            <x-ui.alert tone="danger">
+                <p class="font-medium">The stock movement could not be completed.</p>
+                <ul class="mt-1 list-inside list-disc space-y-1">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
                 </ul>
-            </div>
+            </x-ui.alert>
         @endif
 
         @can('receive', $spareItem)
-            <div class="grid gap-4 sm:grid-cols-2">
-                <form method="POST" action="{{ route('spares.receipt', $spareItem) }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3" onsubmit="const button=this.querySelector('button[type=submit]'); if(button){button.disabled=true;button.textContent='Processing...';}">
+            <div class="grid gap-4 lg:grid-cols-2">
+                <form method="POST" action="{{ route('spares.receipt', $spareItem) }}" class="app-card space-y-4 p-5" onsubmit="const button=this.querySelector('button[type=submit]'); if(button){button.disabled=true;button.textContent='Processing...';}">
                     @csrf
-                    <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', (string) \Illuminate\Support\Str::uuid()) }}">
-                    <h2 class="text-sm font-semibold text-slate-700">Receive stock</h2>
+                    <input type="hidden" name="idempotency_key" value="{{ $receiptKey }}">
                     <div>
-                        <label for="receipt_quantity" class="block text-sm font-medium text-slate-700">Quantity</label>
-                        <input type="number" step="0.01" min="0.01" name="quantity" id="receipt_quantity" value="{{ old('quantity') }}" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                        <h2 class="text-sm font-semibold text-[var(--ink)]">Receive stock</h2>
+                        <p class="mt-1 text-sm text-[var(--ink-muted)]">Adds the stated quantity to the stored balance. Use this for deliveries and replenishment.</p>
                     </div>
                     <div>
-                        <label for="receipt_reason" class="block text-sm font-medium text-slate-700">Reason (optional)</label>
-                        <input type="text" name="reason" id="receipt_reason" value="{{ old('reason') }}" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                        <label for="receipt_quantity" class="app-label">Quantity received ({{ $spareItem->unit }}) <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+                        <input type="number" step="0.01" min="0.01" name="quantity" id="receipt_quantity" value="{{ old('quantity') }}" required class="app-input mt-1.5">
                     </div>
-                    <button type="submit" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Receive stock</button>
+                    <div>
+                        <label for="receipt_reason" class="app-label">Reason (optional)</label>
+                        <input type="text" name="reason" id="receipt_reason" value="{{ old('reason') }}" class="app-input mt-1.5">
+                    </div>
+                    <x-ui.button type="submit" variant="primary">Receive stock</x-ui.button>
                 </form>
 
-                <form method="POST" action="{{ route('spares.adjustment', $spareItem) }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3" onsubmit="const button=this.querySelector('button[type=submit]'); if(button){button.disabled=true;button.textContent='Processing...';}">
+                <form method="POST" action="{{ route('spares.adjustment', $spareItem) }}" class="app-card space-y-4 p-5" onsubmit="const button=this.querySelector('button[type=submit]'); if(button){button.disabled=true;button.textContent='Processing...';}">
                     @csrf
-                    <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', (string) \Illuminate\Support\Str::uuid()) }}">
-                    <h2 class="text-sm font-semibold text-slate-700">Adjust stock</h2>
+                    <input type="hidden" name="idempotency_key" value="{{ $adjustmentKey }}">
                     <div>
-                        <label for="adjustment_quantity_delta" class="block text-sm font-medium text-slate-700">Quantity delta (+/-)</label>
-                        <input type="number" step="0.01" name="quantity_delta" id="adjustment_quantity_delta" value="{{ old('quantity_delta') }}" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                        <h2 class="text-sm font-semibold text-[var(--ink)]">Adjust stock</h2>
+                        <p class="mt-1 text-sm text-[var(--ink-muted)]">Applies a signed correction to the stored balance. Use a negative value to reduce stock; a reason is required.</p>
                     </div>
                     <div>
-                        <label for="adjustment_reason" class="block text-sm font-medium text-slate-700">Reason</label>
-                        <input type="text" name="reason" id="adjustment_reason" value="{{ old('reason') }}" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                        <label for="adjustment_quantity_delta" class="app-label">Quantity delta (+/- {{ $spareItem->unit }}) <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+                        <input type="number" step="0.01" name="quantity_delta" id="adjustment_quantity_delta" value="{{ old('quantity_delta') }}" required class="app-input mt-1.5">
                     </div>
-                    <button type="submit" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Adjust stock</button>
+                    <div>
+                        <label for="adjustment_reason" class="app-label">Reason <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+                        <input type="text" name="reason" id="adjustment_reason" value="{{ old('reason') }}" required minlength="5" class="app-input mt-1.5">
+                        <p class="app-help">Minimum 5 characters.</p>
+                    </div>
+                    <x-ui.button type="submit" variant="secondary">Apply adjustment</x-ui.button>
                 </form>
             </div>
         @endcan
 
-        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 class="mb-3 text-sm font-semibold text-slate-700">Movement history</h2>
+        <section class="app-card overflow-hidden" aria-labelledby="movement-history-heading">
+            <div class="app-card-header">
+                <div>
+                    <h2 id="movement-history-heading" class="text-sm font-semibold text-[var(--ink)]">Movement history</h2>
+                    <p class="mt-0.5 text-xs text-[var(--ink-subtle)]">Recorded receipts, issues and adjustments, newest first. Balances are shown as recorded at the time of each movement.</p>
+                </div>
+            </div>
+
             @if ($spareItem->movements->isEmpty())
-                <p class="text-sm text-slate-500">No movements recorded.</p>
+                <x-ui.empty-state title="No movements recorded." description="Receipts, adjustments and issues will appear here with their balance after each movement." />
             @else
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 text-sm">
-                        <thead class="bg-slate-50">
+                    <table class="app-table">
+                        <thead>
                             <tr>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-700">Occurred</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-700">Type</th>
-                                <th class="px-4 py-3 text-right font-semibold text-slate-700">Delta</th>
-                                <th class="px-4 py-3 text-right font-semibold text-slate-700">Balance after</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-700">Work order</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-700">Actor</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-700">Reason</th>
+                                <th scope="col" class="hidden sm:table-cell">Occurred</th>
+                                <th scope="col">Type</th>
+                                <th scope="col" class="text-right">Delta</th>
+                                <th scope="col" class="text-right">Balance</th>
+                                <th scope="col" class="hidden md:table-cell">Work order</th>
+                                <th scope="col" class="hidden lg:table-cell">Actor</th>
+                                <th scope="col" class="hidden xl:table-cell">Reason</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody>
                             @foreach ($spareItem->movements as $movement)
                                 <tr>
-                                    <td class="px-4 py-3 text-slate-600">{{ $movement->occurred_at->format('Y-m-d H:i') }}</td>
-                                    <td class="px-4 py-3 text-slate-700">{{ $movement->movement_type->value }}</td>
-                                    <td class="px-4 py-3 text-right text-slate-900">{{ number_format((float) $movement->quantity_delta, 2) }}</td>
-                                    <td class="px-4 py-3 text-right text-slate-900">{{ number_format((float) $movement->balance_after, 2) }}</td>
-                                    <td class="px-4 py-3 text-slate-600">{{ $movement->workOrder?->reference ?? '—' }}</td>
-                                    <td class="px-4 py-3 text-slate-600">{{ $movement->actor->name }}</td>
-                                    <td class="px-4 py-3 text-slate-600">{{ $movement->reason ?? '—' }}</td>
+                                    <td class="hidden whitespace-nowrap sm:table-cell">{{ $movement->occurred_at->format('Y-m-d H:i') }}</td>
+                                    <td>
+                                        <x-ui.movement-type-badge :type="$movement->movement_type" />
+                                        <span class="mt-1 block whitespace-nowrap text-xs text-[var(--ink-subtle)] sm:hidden">{{ $movement->occurred_at->format('Y-m-d H:i') }}</span>
+                                    </td>
+                                    <td class="whitespace-nowrap text-right font-medium {{ (float) $movement->quantity_delta < 0 ? 'text-[var(--danger)]' : 'text-[var(--ink)]' }}">
+                                        {{ (float) $movement->quantity_delta > 0 ? '+' : '' }}{{ number_format((float) $movement->quantity_delta, 2) }} {{ $spareItem->unit }}
+                                    </td>
+                                    <td class="whitespace-nowrap text-right">{{ number_format((float) $movement->balance_after, 2) }} {{ $spareItem->unit }}</td>
+                                    <td class="hidden md:table-cell">
+                                        @if ($movement->workOrder)
+                                            <a href="{{ route('work-orders.show', $movement->workOrder) }}">{{ $movement->workOrder->reference }}</a>
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
+                                    <td class="hidden lg:table-cell">{{ $movement->actor->name }}</td>
+                                    <td class="hidden xl:table-cell">{{ $movement->reason ?? '—' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
             @endif
-        </div>
+        </section>
     </div>
 @endsection

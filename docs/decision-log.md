@@ -371,3 +371,16 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-092 | Status, criticality and progress presentation is isolated in reusable `x-ui.*` components | Accepted | `stat-card`, `progress-bar`, `criticality-badge`, `service-status-badge` and `due-state-badge` are Blade-only and do not alter business state. |
 | ADR-093 | Phase 9A.2 changes presentation only | Accepted | Routes, controllers, policies, validation, CSRF, idempotency fields, stock arithmetic, due semantics and security headers were not changed for visual reasons. |
 | ADR-094 | Dense module tables hide lower-priority columns on small screens | Accepted | Core operational values stay visible; hidden metadata is repeated in compact form or remains available on wider viewports. |
+
+---
+
+## 24. Phase 9A.3 work-order and inventory UI decisions (3 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-095 | Work-order lifecycle presentation derives only from the existing `WorkOrderState` and event history | Accepted | The four-stage indicator is presentation-only; no priority, deadline, state or transition was introduced. |
+| ADR-096 | Return-for-correction resets the Submitted stage in the lifecycle indicator | Accepted | An in-progress work order with a Returned event shows the return warning and marks the submitted stage incomplete rather than leaving it visually complete. |
+| ADR-097 | Stock status keeps the strict database comparison `quantity_on_hand < reorder_level` | Accepted | Equality is not below reorder; zero stock with zero reorder is not below reorder. Zero-stock text is supplementary and never overrides the authoritative status. |
+| ADR-098 | Stock-position bars use a shared derived scale and are explicitly not a capacity | Accepted | The scale spans the larger of on-hand and reorder level, preserves exact quantities/units and does not imply a maximum stock level that is not stored. |
+| ADR-099 | Every stock movement form keeps its own idempotency key | Accepted | Rendered receipt, adjustment and issue forms retain hidden `idempotency_key` fields with fresh UUIDs and distinct keys; old input is reused only for the matching retried operation. |
+| ADR-100 | Phase 9A.3 changes presentation only | Accepted | Controllers, services, models, policies, routes, requests, migrations, lifecycle rules, stock arithmetic, transaction/locking behaviour and security headers were not changed. |

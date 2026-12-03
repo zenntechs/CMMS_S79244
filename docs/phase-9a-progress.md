@@ -5,15 +5,17 @@
 **Phase:** 9A — Professional Maritime UI/UX
 **Starting checkpoint:** `179970840903d2fc9f7be25db060b52c6666bb0e`
 **9A.2 parent checkpoint:** `93af483dd40c2ada6e843e8e86550f3a6e65d2ea`
-**Status:** 9A.1 and 9A.2 COMPLETE — design system, login, application shell,
-dashboard, vessel profile, asset registry and forms, maintenance plans and meter
-readings verified. 9A.3–9A.5 not started.
+**9A.3 parent checkpoint:** `e147a124f204d3015db6add29cce7b74e650d1a0`
+**Status:** 9A.1, 9A.2 and 9A.3 COMPLETE — design system, login, application
+shell, dashboard, vessel profile, asset registry and forms, maintenance plans,
+meter readings, work orders and spare-parts inventory verified. 9A.4–9A.5 not
+started.
 
 ## Milestones
 
 - 9A.1 — Design system, login, shared layout, sidebar, top navigation and theme toggle — **complete**.
 - 9A.2 — Dashboard, vessel, assets, maintenance plans and meter readings — **complete**.
-- 9A.3 — Work orders and spare-parts inventory — **not started**.
+- 9A.3 — Work orders and spare-parts inventory — **complete**.
 - 9A.4 — Reports, audit logs and responsive polishing — **not started**.
 - 9A.5 — Browser verification, accessibility review, full regression and final UI acceptance — **not started**.
 
@@ -120,9 +122,95 @@ New CSS classes: progress track/fill and progress tone modifiers.
   is synchronised into the Compose `assets` volume and compiled assets are not
   committed.
 
+## 9A.3 scope
+
+Rebuild the remaining operational registers and transaction interfaces with the
+same tokens and `x-ui.*` components, without changing routes, controllers,
+policies, validation, lifecycle rules, stock arithmetic, idempotency, audit
+behaviour or security headers:
+
+- Work-order registry, create/assignment form, detail workspace and lifecycle
+  actions.
+- Spare-parts registry, item detail, master-data create/edit forms.
+- Stock receipt, adjustment and issue interfaces.
+- Existing spare-parts usage inside work orders.
+
+New reusable components: `x-ui.work-order-state-badge`, `x-ui.stock-status-badge`,
+`x-ui.movement-type-badge` and `x-ui.work-order-lifecycle`. No controller,
+service, model, policy, route, request, migration or CSS-token change was made.
+
+## 9A.3 results
+
+- Work-order registry: search, lifecycle-state and technician filters, result
+  count, state badges, plan/asset links, assigned technician, created date and
+  key lifecycle dates. Technician scoping stays enforced by the controller;
+  filtered and unfiltered empty states are distinguished.
+- Work-order creation: grouped plan/assignment fields, automatic asset linkage,
+  active-plan and active-technician guidance, one-active-work-order-per-plan
+  notice, inline validation and preserved field names, asset sync and role
+  restrictions.
+- Work-order detail: state badge and lifecycle indicator, plan/asset identity,
+  maintenance instructions, assignment/timestamps, completion information,
+  current-state explanation and role-appropriate next action, spare-parts usage,
+  issue form, and real event history.
+- Return-for-correction: the lifecycle shows the return warning, resets the
+  Submitted step to incomplete, and keeps the event history. No previously
+  submitted stage is presented as complete after a return.
+- Completion and approval: separate guidance for starting, recording completion,
+  submitting, returning and approving. Approval text states that the baseline is
+  advanced from the actual completion date and hours, not the approval time.
+  Existing validation, policy visibility, transaction boundaries and events are
+  unchanged.
+- Spare-parts registry: code, description, unit, stored on-hand quantity, reorder
+  level, strict stock status and active/inactive state. On phones the key
+  quantities, unit and status are repeated compactly; descriptions and state stay
+  visible.
+- Spare-item detail: authoritative on-hand balance, reorder level, status, item
+  state, a shared-scale stock-position bar (labelled as not a storage capacity),
+  receipt/adjustment forms and newest-first movement history with actor, work
+  order, reason and recorded balance.
+- Stock status uses the existing strict rule: `quantity_on_hand < reorder_level`.
+  Equality is not below reorder. Zero quantity with zero reorder is not below
+  reorder. Zero-stock text is supplementary and does not replace the status.
+- Idempotency: all receipt, adjustment and issue forms retain their hidden
+  `idempotency_key`, fresh per-render UUIDs and distinct keys for distinct forms,
+  old-input retry behaviour, submit-button disabling and existing PRG flow.
+  Server-side replay, conflict, locking and transaction logic is untouched.
+- Focused UI tests: 7 new tests in `tests/Feature/Phase9A3UiTest.php` covering
+  lifecycle state presentation, return-for-correction reset, role-specific
+  actions, strict reorder and zero-stock edges, rendered field contracts and
+  distinct idempotency keys.
+- Full regression: **292 passed / 1304 assertions** (285 / 1218 baseline preserved
+  plus 7 tests / 86 assertions).
+- Laravel Pint: passed.
+- Vite production build: succeeded and synchronised to the Compose `assets` volume.
+- Playwright: 1440×900, 1280×720, 768×1024 and 390×844; light and dark; Chief
+  Engineer, Technician and Viewer; theme persistence verified; no console errors,
+  failed requests, CSP violations or page-level horizontal overflow.
+- Operational fingerprints, migration count, synthetic audit record, `SP-001`
+  ledger value, empty `stock_movement_requests` table and deployment HEAD/status
+  unchanged.
+- Temporary screenshots are stored outside the repository under `/tmp/opencode`
+  and are not committed.
+
+## 9A.3 known limitations
+
+- Reports and audit-log screens still use the Phase 0–9 markup and remain covered
+  by the 9A.1 compatibility layer until 9A.4.
+- Stock-position bars use a shared derived scale (the larger of on-hand and
+  reorder level) and are explicitly not a capacity or forecast.
+- Dense movement tables hide lower-priority columns on phones, repeating the
+  occurrence time, movement type and balance in compact form.
+- Work-order completion and approval forms use the existing single-page layout;
+  no multi-step wizard or new lifecycle state was introduced.
+- CSP `script-src 'unsafe-inline'` remains a documented deployment blocker; it was
+  not weakened or expanded for this phase.
+- The host `public/build` directory remains Docker-managed; the production build
+  is synchronised into the Compose `assets` volume and compiled assets are not
+  committed.
+
 ## Next
 
-Phase 9A.3 may begin after explicit review and Git checkpoint approval. It should
-rebuild work orders and spare-parts inventory with the same tokens and components,
-without changing routes, authorization, stock arithmetic, idempotency or audit
-behaviour.
+Phase 9A.4 may begin after explicit review and Git checkpoint approval. It should
+rebuild reports and audit-log screens with the same tokens and components, without
+changing routes, authorization, reporting rules or security headers.

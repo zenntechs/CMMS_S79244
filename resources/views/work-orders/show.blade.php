@@ -3,184 +3,273 @@
 @section('title', $workOrder->reference)
 
 @section('content')
-    <div class="space-y-6">
-        <div class="flex items-center justify-between">
-            <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ $workOrder->reference }}</h1>
-            <span class="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700">{{ $workOrder->state->label() }}</span>
-        </div>
+    @php
+        use App\Enums\WorkOrderEventType;
+        use App\Enums\WorkOrderState;
 
-        @if ($errors->any())
-            <div class="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
-                <ul class="list-inside list-disc space-y-1">
+        $wasReturned = $workOrder->state === WorkOrderState::InProgress
+            && $workOrder->events->contains(fn ($event) => $event->event_type === WorkOrderEventType::Returned);
+    @endphp
+
+    <x-ui.page-header
+        :title="$workOrder->reference"
+        :description="$workOrder->plan->task_description"
+        :breadcrumbs="['Work orders' => route('work-orders.index'), $workOrder->reference => null]"
+    >
+        <x-slot:actions>
+            <x-ui.work-order-state-badge :state="$workOrder->state" />
+        </x-slot:actions>
+    </x-ui.page-header>
+
+    @if ($errors->any())
+        <div class="mb-5">
+            <x-ui.alert tone="danger">
+                <p class="font-medium">The action could not be completed.</p>
+                <ul class="mt-1 list-inside list-disc space-y-1">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
                 </ul>
-            </div>
-        @endif
+            </x-ui.alert>
+        </div>
+    @endif
 
-        <div class="grid gap-4 sm:grid-cols-2">
-            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <h2 class="mb-2 text-sm font-semibold text-slate-700">Plan &amp; asset</h2>
-                <dl class="space-y-1 text-sm">
-                    <div class="flex justify-between"><dt class="text-slate-500">Plan</dt><dd><a href="{{ route('plans.show', $workOrder->plan) }}" class="hover:underline">{{ $workOrder->plan->code }}</a></dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Task</dt><dd class="text-right">{{ $workOrder->plan->task_description }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Asset</dt><dd><a href="{{ route('assets.show', $workOrder->plan->asset) }}" class="hover:underline">{{ $workOrder->plan->asset->code }}</a></dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Trigger</dt><dd>{{ $workOrder->plan->trigger_type->label() }}</dd></div>
+    <div class="space-y-5">
+        <x-ui.work-order-lifecycle :state="$workOrder->state" :returned="$wasReturned" />
+
+        <div class="grid gap-5 lg:grid-cols-2">
+            <x-ui.card>
+                <h2 class="text-sm font-semibold text-[var(--ink)]">Plan &amp; asset</h2>
+                <dl class="mt-3 space-y-2.5 text-sm">
+                    <div class="flex items-start justify-between gap-4">
+                        <dt class="text-[var(--ink-subtle)]">Maintenance plan</dt>
+                        <dd class="text-right"><a href="{{ route('plans.show', $workOrder->plan) }}" class="font-medium">{{ $workOrder->plan->code }}</a></dd>
+                    </div>
+                    <div class="flex items-start justify-between gap-4">
+                        <dt class="text-[var(--ink-subtle)]">Asset</dt>
+                        <dd class="text-right"><a href="{{ route('assets.show', $workOrder->plan->asset) }}" class="font-medium">{{ $workOrder->plan->asset->code }}</a></dd>
+                    </div>
+                    <div class="flex items-start justify-between gap-4">
+                        <dt class="text-[var(--ink-subtle)]">Asset name</dt>
+                        <dd class="text-right">{{ $workOrder->plan->asset->name }}</dd>
+                    </div>
+                    <div class="flex items-start justify-between gap-4">
+                        <dt class="text-[var(--ink-subtle)]">Trigger</dt>
+                        <dd class="text-right">{{ $workOrder->plan->trigger_type->label() }}</dd>
+                    </div>
                 </dl>
-            </div>
-            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <h2 class="mb-2 text-sm font-semibold text-slate-700">Assignment</h2>
-                <dl class="space-y-1 text-sm">
-                    <div class="flex justify-between"><dt class="text-slate-500">Created by</dt><dd>{{ $workOrder->createdBy->name }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Assigned to</dt><dd>{{ $workOrder->assignee?->name ?? '—' }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Created at</dt><dd>{{ $workOrder->created_at->format('Y-m-d H:i') }}</dd></div>
+                <div class="mt-4 border-t border-[var(--border)] pt-4">
+                    <h3 class="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--ink-subtle)]">Maintenance instructions</h3>
+                    <p class="mt-2 whitespace-pre-line text-sm text-[var(--ink-muted)]">{{ $workOrder->plan->task_description }}</p>
+                </div>
+            </x-ui.card>
+
+            <x-ui.card>
+                <h2 class="text-sm font-semibold text-[var(--ink)]">Assignment &amp; dates</h2>
+                <dl class="mt-3 space-y-2.5 text-sm">
+                    <div class="flex items-start justify-between gap-4">
+                        <dt class="text-[var(--ink-subtle)]">Assigned to</dt>
+                        <dd class="text-right font-medium">{{ $workOrder->assignee?->name ?? '—' }}</dd>
+                    </div>
+                    <div class="flex items-start justify-between gap-4">
+                        <dt class="text-[var(--ink-subtle)]">Created by</dt>
+                        <dd class="text-right">{{ $workOrder->createdBy->name }}</dd>
+                    </div>
+                    <div class="flex items-start justify-between gap-4">
+                        <dt class="text-[var(--ink-subtle)]">Created</dt>
+                        <dd class="text-right">{{ $workOrder->created_at->format('Y-m-d H:i') }}</dd>
+                    </div>
                     @if ($workOrder->started_at)
-                        <div class="flex justify-between"><dt class="text-slate-500">Started at</dt><dd>{{ $workOrder->started_at->format('Y-m-d H:i') }}</dd></div>
+                        <div class="flex items-start justify-between gap-4">
+                            <dt class="text-[var(--ink-subtle)]">Started</dt>
+                            <dd class="text-right">{{ $workOrder->started_at->format('Y-m-d H:i') }}</dd>
+                        </div>
                     @endif
                     @if ($workOrder->submitted_at)
-                        <div class="flex justify-between"><dt class="text-slate-500">Submitted at</dt><dd>{{ $workOrder->submitted_at->format('Y-m-d H:i') }}</dd></div>
+                        <div class="flex items-start justify-between gap-4">
+                            <dt class="text-[var(--ink-subtle)]">Submitted</dt>
+                            <dd class="text-right">{{ $workOrder->submitted_at->format('Y-m-d H:i') }}</dd>
+                        </div>
                     @endif
                     @if ($workOrder->closed_at)
-                        <div class="flex justify-between"><dt class="text-slate-500">Closed at</dt><dd>{{ $workOrder->closed_at->format('Y-m-d H:i') }}</dd></div>
+                        <div class="flex items-start justify-between gap-4">
+                            <dt class="text-[var(--ink-subtle)]">Closed</dt>
+                            <dd class="text-right">{{ $workOrder->closed_at->format('Y-m-d H:i') }}</dd>
+                        </div>
                     @endif
                     @if ($workOrder->approvedBy)
-                        <div class="flex justify-between"><dt class="text-slate-500">Approved by</dt><dd>{{ $workOrder->approvedBy->name }}</dd></div>
+                        <div class="flex items-start justify-between gap-4">
+                            <dt class="text-[var(--ink-subtle)]">Approved by</dt>
+                            <dd class="text-right">{{ $workOrder->approvedBy->name }}</dd>
+                        </div>
                     @endif
                 </dl>
-            </div>
+            </x-ui.card>
         </div>
 
         @if ($workOrder->actual_completion_date || $workOrder->actual_completion_hours !== null || $workOrder->completion_notes)
-            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <h2 class="mb-2 text-sm font-semibold text-slate-700">Completion information</h2>
-                <dl class="space-y-1 text-sm">
+            <x-ui.card>
+                <h2 class="text-sm font-semibold text-[var(--ink)]">Completion information</h2>
+                <dl class="mt-3 grid gap-2.5 text-sm sm:grid-cols-2">
                     @if ($workOrder->actual_completion_date)
-                        <div class="flex justify-between"><dt class="text-slate-500">Actual completion date</dt><dd>{{ $workOrder->actual_completion_date->format('Y-m-d') }}</dd></div>
+                        <div class="flex items-start justify-between gap-4">
+                            <dt class="text-[var(--ink-subtle)]">Actual completion date</dt>
+                            <dd class="text-right font-medium">{{ $workOrder->actual_completion_date->format('Y-m-d') }}</dd>
+                        </div>
                     @endif
                     @if ($workOrder->actual_completion_hours !== null)
-                        <div class="flex justify-between"><dt class="text-slate-500">Actual completion hours</dt><dd>{{ number_format((float) $workOrder->actual_completion_hours, 2) }}</dd></div>
-                    @endif
-                    @if ($workOrder->completion_notes)
-                        <div class="flex justify-between gap-6"><dt class="text-slate-500">Work performed</dt><dd class="text-right">{{ $workOrder->completion_notes }}</dd></div>
+                        <div class="flex items-start justify-between gap-4">
+                            <dt class="text-[var(--ink-subtle)]">Actual completion hours</dt>
+                            <dd class="text-right font-medium">{{ number_format((float) $workOrder->actual_completion_hours, 2) }} h</dd>
+                        </div>
                     @endif
                     @if ($workOrder->evidence_ref)
-                        <div class="flex justify-between"><dt class="text-slate-500">Evidence reference</dt><dd>{{ $workOrder->evidence_ref }}</dd></div>
+                        <div class="flex items-start justify-between gap-4">
+                            <dt class="text-[var(--ink-subtle)]">Evidence reference</dt>
+                            <dd class="text-right">{{ $workOrder->evidence_ref }}</dd>
+                        </div>
+                    @endif
+                    @if ($workOrder->completion_notes)
+                        <div class="sm:col-span-2">
+                            <dt class="text-[var(--ink-subtle)]">Work performed</dt>
+                            <dd class="mt-1 whitespace-pre-line text-[var(--ink)]">{{ $workOrder->completion_notes }}</dd>
+                        </div>
                     @endif
                 </dl>
-            </div>
+            </x-ui.card>
         @endif
 
-        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 class="mb-3 text-sm font-semibold text-slate-700">Next action</h2>
+        <x-ui.card>
+            <h2 class="text-sm font-semibold text-[var(--ink)]">Current state &amp; next action</h2>
 
-            @if ($workOrder->state->value === 'open')
+            @if ($workOrder->state === WorkOrderState::Open)
+                <p class="mt-2 text-sm text-[var(--ink-muted)]">
+                    This work order is open and has not been started. Opening it does not record any maintenance completion.
+                </p>
                 @can('start', $workOrder)
-                    <p class="mb-3 text-sm text-slate-600">Start the job when work begins. Opening the work order does not record any maintenance completion.</p>
-                    <form method="POST" action="{{ route('work-orders.start', $workOrder) }}">
+                    <form method="POST" action="{{ route('work-orders.start', $workOrder) }}" class="mt-4">
                         @csrf
-                        <button type="submit" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Start work</button>
+                        <p class="mb-3 text-sm text-[var(--ink-muted)]">Start the job when work actually begins.</p>
+                        <x-ui.button type="submit" variant="primary">Start work</x-ui.button>
                     </form>
                 @else
-                    <p class="text-sm text-slate-600">This work order is open and has not been started. Only the assigned technician or the Chief Engineer can start it.</p>
+                    <p class="mt-3 text-sm text-[var(--ink-muted)]">Only the assigned technician or the Chief Engineer can start this work order.</p>
                 @endcan
-            @elseif ($workOrder->state->value === 'in_progress')
+            @elseif ($workOrder->state === WorkOrderState::InProgress)
                 @can('submit', $workOrder)
-                    <p class="mb-4 text-sm text-slate-600">Record the actual completion details. Submitting does not close the work order or advance the maintenance baseline; the Chief Engineer reviews it first.</p>
-                    <form method="POST" action="{{ route('work-orders.submit', $workOrder) }}" class="grid gap-4 sm:grid-cols-2">
+                    <p class="mt-2 text-sm text-[var(--ink-muted)]">
+                        Record the actual completion details. Submitting sends the work for review; it does not close the work order or advance the maintenance baseline.
+                    </p>
+                    <form method="POST" action="{{ route('work-orders.submit', $workOrder) }}" class="mt-4 grid gap-4 sm:grid-cols-2">
                         @csrf
                         <div>
-                            <label for="actual_completion_date" class="block text-sm font-medium text-slate-700">Actual completion date <span class="text-rose-600">*</span></label>
-                            <input type="date" name="actual_completion_date" id="actual_completion_date" value="{{ old('actual_completion_date', $workOrder->actual_completion_date?->format('Y-m-d')) }}" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                            <label for="actual_completion_date" class="app-label">Actual completion date <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+                            <input type="date" name="actual_completion_date" id="actual_completion_date" value="{{ old('actual_completion_date', $workOrder->actual_completion_date?->format('Y-m-d')) }}" required class="app-input mt-1.5" aria-describedby="actual_completion_date-hint">
+                            <p id="actual_completion_date-hint" class="app-help">The date the maintenance work was actually completed. Approval advances the baseline using this date, not the approval timestamp.</p>
                         </div>
                         @if ($workOrder->plan->usesHours())
                             <div>
-                                <label for="actual_completion_hours" class="block text-sm font-medium text-slate-700">Actual completion running hours <span class="text-rose-600">*</span></label>
-                                <input type="number" step="0.01" min="0" name="actual_completion_hours" id="actual_completion_hours" value="{{ old('actual_completion_hours', $workOrder->actual_completion_hours !== null ? number_format((float) $workOrder->actual_completion_hours, 2, '.', '') : '') }}" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                                <label for="actual_completion_hours" class="app-label">Actual completion running hours <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+                                <input type="number" step="0.01" min="0" name="actual_completion_hours" id="actual_completion_hours" value="{{ old('actual_completion_hours', $workOrder->actual_completion_hours !== null ? number_format((float) $workOrder->actual_completion_hours, 2, '.', '') : '') }}" required class="app-input mt-1.5" aria-describedby="actual_completion_hours-hint">
+                                <p id="actual_completion_hours-hint" class="app-help">Asset meter reading at completion, in running hours.</p>
                             </div>
                         @endif
                         <div class="sm:col-span-2">
-                            <label for="completion_notes" class="block text-sm font-medium text-slate-700">Work performed / completion notes <span class="text-rose-600">*</span></label>
-                            <textarea name="completion_notes" id="completion_notes" rows="3" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">{{ old('completion_notes', $workOrder->completion_notes) }}</textarea>
+                            <label for="completion_notes" class="app-label">Work performed / completion notes <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+                            <textarea name="completion_notes" id="completion_notes" rows="3" required class="app-input mt-1.5" aria-describedby="completion_notes-hint">{{ old('completion_notes', $workOrder->completion_notes) }}</textarea>
+                            <p id="completion_notes-hint" class="app-help">Describe the work completed. Minimum 10 characters.</p>
                         </div>
                         <div class="sm:col-span-2">
-                            <label for="evidence_ref" class="block text-sm font-medium text-slate-700">Evidence reference (optional)</label>
-                            <input type="text" name="evidence_ref" id="evidence_ref" value="{{ old('evidence_ref', $workOrder->evidence_ref) }}" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+                            <label for="evidence_ref" class="app-label">Evidence reference (optional)</label>
+                            <input type="text" name="evidence_ref" id="evidence_ref" value="{{ old('evidence_ref', $workOrder->evidence_ref) }}" class="app-input mt-1.5">
                         </div>
-                        <div class="sm:col-span-2">
-                            <button type="submit" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Submit for approval</button>
+                        <div class="sm:col-span-2 border-t border-[var(--border)] pt-4">
+                            <x-ui.button type="submit" variant="primary">Submit for approval</x-ui.button>
                         </div>
                     </form>
                 @else
-                    <p class="text-sm text-slate-600">This work order is in progress. Only the assigned technician or the Chief Engineer can submit it for approval.</p>
+                    <p class="mt-3 text-sm text-[var(--ink-muted)]">Only the assigned technician or the Chief Engineer can submit this work order for approval.</p>
                 @endcan
-            @elseif ($workOrder->state->value === 'submitted')
+            @elseif ($workOrder->state === WorkOrderState::Submitted)
                 @can('returnToTechnician', $workOrder)
-                    <p class="mb-4 text-sm text-slate-600">Review the completion information, then approve the work in Phase 6C or return it to the technician with a reason. Returning preserves this submission in the event history.</p>
-                    <form method="POST" action="{{ route('work-orders.return', $workOrder) }}" class="space-y-3">
-                        @csrf
-                        <div>
-                            <label for="reason" class="block text-sm font-medium text-slate-700">Return reason <span class="text-rose-600">*</span></label>
-                            <textarea name="reason" id="reason" rows="3" required minlength="5" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">{{ old('reason') }}</textarea>
-                        </div>
-                        <button type="submit" class="rounded-md border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-800 hover:bg-rose-100">Return to technician</button>
-                    </form>
+                    <p class="mt-2 text-sm text-[var(--ink-muted)]">
+                        Review the completion information. Approving closes the work order; returning sends it back to the technician for correction.
+                    </p>
 
                     @can('close', $workOrder)
-                        <div class="mt-4 border-t border-slate-200 pt-4">
-                            <p class="mb-3 text-sm text-slate-600">Approving closes the work order and advances the maintenance plan baseline using the actual completion date and hours recorded above. This cannot be undone.</p>
-                            <form method="POST" action="{{ route('work-orders.close', $workOrder) }}" onsubmit="return confirm('Approve and close this work order and advance the maintenance baseline?');">
+                        <div class="mt-4 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-4">
+                            <h3 class="text-sm font-semibold text-[var(--ink)]">Approve and close</h3>
+                            <p class="mt-1 text-sm text-[var(--ink-muted)]">Approving closes the work order and advances the maintenance plan baseline using the actual completion date and hours recorded above. This cannot be undone.</p>
+                            <form method="POST" action="{{ route('work-orders.close', $workOrder) }}" class="mt-3" onsubmit="return confirm('Approve and close this work order and advance the maintenance baseline?');">
                                 @csrf
-                                <button type="submit" class="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Approve and close</button>
+                                <x-ui.button type="submit" variant="primary">Approve and close</x-ui.button>
                             </form>
                         </div>
                     @endcan
+
+                    <div class="mt-4 rounded-lg border border-[var(--border)] p-4">
+                        <h3 class="text-sm font-semibold text-[var(--ink)]">Return for correction</h3>
+                        <p class="mt-1 text-sm text-[var(--ink-muted)]">Returning preserves this submission in the event history and requires the technician to resubmit.</p>
+                        <form method="POST" action="{{ route('work-orders.return', $workOrder) }}" class="mt-3 space-y-3">
+                            @csrf
+                            <div>
+                                <label for="reason" class="app-label">Return reason <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+                                <textarea name="reason" id="reason" rows="3" required minlength="5" class="app-input mt-1.5" aria-describedby="reason-hint">{{ old('reason') }}</textarea>
+                                <p id="reason-hint" class="app-help">Explain what must be corrected. Minimum 5 characters.</p>
+                            </div>
+                            <x-ui.button type="submit" variant="danger">Return to technician</x-ui.button>
+                        </form>
+                    </div>
                 @else
-                    <p class="text-sm text-slate-600">This work order has been submitted and is awaiting Chief Engineer review. No action is required from you.</p>
+                    <p class="mt-3 text-sm text-[var(--ink-muted)]">This work order has been submitted and is awaiting Chief Engineer review. No action is required from you.</p>
                 @endcan
             @else
-                <p class="text-sm text-slate-600">This work order is closed and cannot be modified.</p>
+                <p class="mt-2 text-sm text-[var(--ink-muted)]">This work order is closed and cannot be modified. The maintenance baseline was advanced when it was approved.</p>
             @endif
-        </div>
+        </x-ui.card>
 
-        @if ($errors->any())
-            <div class="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
-                <ul class="list-inside list-disc space-y-1">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
+        <section class="app-card overflow-hidden" aria-labelledby="spare-parts-heading">
+            <div class="app-card-header">
+                <div>
+                    <h2 id="spare-parts-heading" class="text-sm font-semibold text-[var(--ink)]">Spare parts issued</h2>
+                    <p class="mt-0.5 text-xs text-[var(--ink-subtle)]">Stock is consumed only when a spare part is issued here. Closing the work order does not deduct additional stock.</p>
+                </div>
             </div>
-        @endif
 
-        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 class="mb-3 text-sm font-semibold text-slate-700">Spare parts</h2>
             @if ($workOrder->spareMovements->isEmpty())
-                <p class="text-sm text-slate-500">No spare parts issued to this work order.</p>
+                <x-ui.empty-state title="No spare parts issued to this work order." description="Issued parts and their stock movements will be listed here." />
             @else
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 text-sm">
-                        <thead class="bg-slate-50">
+                    <table class="app-table">
+                        <thead>
                             <tr>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-700">Occurred</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-700">Item</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-700">Type</th>
-                                <th class="px-4 py-3 text-right font-semibold text-slate-700">Quantity</th>
-                                <th class="px-4 py-3 text-right font-semibold text-slate-700">Balance after</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-700">Actor</th>
-                                <th class="px-4 py-3 text-left font-semibold text-slate-700">Reason</th>
+                                <th scope="col" class="hidden sm:table-cell">Occurred</th>
+                                <th scope="col">Item</th>
+                                <th scope="col" class="hidden sm:table-cell">Type</th>
+                                <th scope="col" class="text-right">Quantity</th>
+                                <th scope="col" class="hidden text-right md:table-cell">Balance after</th>
+                                <th scope="col" class="hidden lg:table-cell">Actor</th>
+                                <th scope="col" class="hidden xl:table-cell">Reason</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody>
                             @foreach ($workOrder->spareMovements->sortByDesc('occurred_at') as $movement)
                                 <tr>
-                                    <td class="px-4 py-3 text-slate-600">{{ $movement->occurred_at->format('Y-m-d H:i') }}</td>
-                                    <td class="px-4 py-3 text-slate-700">{{ $movement->spareItem->code }}</td>
-                                    <td class="px-4 py-3 text-slate-700">{{ $movement->movement_type->value }}</td>
-                                    <td class="px-4 py-3 text-right text-slate-900">{{ number_format((float) $movement->quantity_delta, 2) }}</td>
-                                    <td class="px-4 py-3 text-right text-slate-900">{{ number_format((float) $movement->balance_after, 2) }}</td>
-                                    <td class="px-4 py-3 text-slate-600">{{ $movement->actor->name }}</td>
-                                    <td class="px-4 py-3 text-slate-600">{{ $movement->reason ?? '—' }}</td>
+                                    <td class="hidden whitespace-nowrap sm:table-cell">{{ $movement->occurred_at->format('Y-m-d H:i') }}</td>
+                                    <td>
+                                        <a href="{{ route('spares.show', $movement->spareItem) }}">{{ $movement->spareItem->code }}</a>
+                                        <span class="mt-0.5 block text-xs text-[var(--ink-subtle)]">{{ $movement->spareItem->description }}</span>
+                                        <span class="mt-0.5 block whitespace-nowrap text-xs text-[var(--ink-subtle)] sm:hidden">{{ $movement->occurred_at->format('Y-m-d H:i') }}</span>
+                                        <span class="mt-1 block sm:hidden"><x-ui.movement-type-badge :type="$movement->movement_type" /></span>
+                                    </td>
+                                    <td class="hidden sm:table-cell"><x-ui.movement-type-badge :type="$movement->movement_type" /></td>
+                                    <td class="whitespace-nowrap text-right font-medium text-[var(--ink)]">
+                                        {{ number_format((float) $movement->quantity_delta, 2) }} {{ $movement->spareItem->unit }}
+                                        <span class="mt-0.5 block text-xs font-normal text-[var(--ink-subtle)] md:hidden">Balance {{ number_format((float) $movement->balance_after, 2) }} {{ $movement->spareItem->unit }}</span>
+                                    </td>
+                                    <td class="hidden whitespace-nowrap text-right md:table-cell">{{ number_format((float) $movement->balance_after, 2) }} {{ $movement->spareItem->unit }}</td>
+                                    <td class="hidden lg:table-cell">{{ $movement->actor->name }}</td>
+                                    <td class="hidden xl:table-cell">{{ $movement->reason ?? '—' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -189,60 +278,64 @@
             @endif
 
             @can('issueSpare', $workOrder)
-                <form method="POST" action="{{ route('work-orders.spares.store', $workOrder) }}" class="mt-4 grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-4" onsubmit="const button=this.querySelector('button[type=submit]'); if(button){button.disabled=true;button.textContent='Processing...';}">
-                    @csrf
-                    <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', (string) \Illuminate\Support\Str::uuid()) }}">
-                    <div class="sm:col-span-2">
-                        <label for="spare_item_id" class="block text-sm font-medium text-slate-700">Spare item</label>
-                        <select name="spare_item_id" id="spare_item_id" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-                            <option value="">Select item</option>
-                            @foreach ($spareItems as $spareItem)
-                                <option value="{{ $spareItem->id }}" @selected(old('spare_item_id') === $spareItem->id)>
-                                    {{ $spareItem->code }} — {{ $spareItem->description }} ({{ number_format((float) $spareItem->quantity_on_hand, 2) }} {{ $spareItem->unit }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label for="issue_quantity" class="block text-sm font-medium text-slate-700">Quantity</label>
-                        <input type="number" step="0.01" min="0.01" name="quantity" id="issue_quantity" value="{{ old('quantity') }}" required class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-                    </div>
-                    <div>
-                        <label for="issue_reason" class="block text-sm font-medium text-slate-700">Reason (optional)</label>
-                        <input type="text" name="reason" id="issue_reason" value="{{ old('reason') }}" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
-                    </div>
-                    <div class="sm:col-span-4">
-                        <button type="submit" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Issue spare part</button>
-                    </div>
-                </form>
+                <div class="border-t border-[var(--border)] p-4">
+                    <h3 class="text-sm font-semibold text-[var(--ink)]">Issue a spare part</h3>
+                    <p class="mt-1 text-sm text-[var(--ink-muted)]">Issuing consumes available stock and records a movement against this work order.</p>
+                    <form method="POST" action="{{ route('work-orders.spares.store', $workOrder) }}" class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onsubmit="const button=this.querySelector('button[type=submit]'); if(button){button.disabled=true;button.textContent='Processing...';}">
+                        @csrf
+                        <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', (string) \Illuminate\Support\Str::uuid()) }}">
+                        <div class="lg:col-span-2">
+                            <label for="spare_item_id" class="app-label">Spare item <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+                            <select name="spare_item_id" id="spare_item_id" required class="app-input mt-1.5">
+                                <option value="">Select an active item</option>
+                                @foreach ($spareItems as $spareItem)
+                                    <option value="{{ $spareItem->id }}" @selected(old('spare_item_id') === $spareItem->id)>
+                                        {{ $spareItem->code }} — {{ $spareItem->description }} ({{ number_format((float) $spareItem->quantity_on_hand, 2) }} {{ $spareItem->unit }} available)
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="issue_quantity" class="app-label">Quantity <span class="text-[var(--danger)]" aria-hidden="true">*</span></label>
+                            <input type="number" step="0.01" min="0.01" name="quantity" id="issue_quantity" value="{{ old('quantity') }}" required class="app-input mt-1.5">
+                        </div>
+                        <div>
+                            <label for="issue_reason" class="app-label">Reason (optional)</label>
+                            <input type="text" name="reason" id="issue_reason" value="{{ old('reason') }}" class="app-input mt-1.5">
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-4">
+                            <x-ui.button type="submit" variant="primary">Issue spare part</x-ui.button>
+                        </div>
+                    </form>
+                </div>
             @elseif ($workOrder->state->isActive())
-                <p class="mt-3 text-sm text-slate-600">Only the assigned technician or the Chief Engineer can issue spare parts to this work order.</p>
+                <p class="border-t border-[var(--border)] p-4 text-sm text-[var(--ink-muted)]">Only the assigned technician or the Chief Engineer can issue spare parts to this work order.</p>
             @else
-                <p class="mt-3 text-sm text-slate-600">Spare parts cannot be issued to a closed work order.</p>
+                <p class="border-t border-[var(--border)] p-4 text-sm text-[var(--ink-muted)]">Spare parts cannot be issued to a closed work order.</p>
             @endif
-        </div>
+        </section>
 
-        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 class="mb-3 text-sm font-semibold text-slate-700">Event history</h2>
+        <x-ui.card>
+            <h2 class="text-sm font-semibold text-[var(--ink)]">Event history</h2>
             @if ($workOrder->events->isEmpty())
-                <p class="text-sm text-slate-500">No events recorded.</p>
+                <p class="mt-2 text-sm text-[var(--ink-muted)]">No events recorded.</p>
             @else
-                <ol class="space-y-2 text-sm">
+                <ol class="mt-3 space-y-3">
                     @foreach ($workOrder->events->sortBy('occurred_at') as $event)
-                        <li class="flex flex-wrap gap-2">
-                            <span class="font-medium text-slate-900">{{ $event->event_type->value }}</span>
-                            <span class="text-slate-500">{{ $event->occurred_at->format('Y-m-d H:i') }}</span>
-                            <span class="text-slate-600">by {{ $event->actor->name }}</span>
+                        <li class="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-l-2 border-[var(--border)] pl-3 text-sm">
+                            <span class="font-semibold text-[var(--ink)]">{{ \Illuminate\Support\Str::headline($event->event_type->value) }}</span>
+                            <span class="text-[var(--ink-subtle)]">{{ $event->occurred_at->format('Y-m-d H:i') }}</span>
+                            <span class="text-[var(--ink-muted)]">by {{ $event->actor->name }}</span>
                             @if ($event->from_state || $event->to_state)
-                                <span class="text-slate-500">({{ $event->from_state?->value ?? '—' }} → {{ $event->to_state?->value ?? '—' }})</span>
+                                <span class="text-xs text-[var(--ink-subtle)]">{{ $event->from_state?->label() ?? '—' }} → {{ $event->to_state?->label() ?? '—' }}</span>
                             @endif
                             @if ($event->reason)
-                                <span class="text-slate-600">— {{ $event->reason }}</span>
+                                <span class="w-full text-xs text-[var(--ink-muted)]">{{ $event->reason }}</span>
                             @endif
                         </li>
                     @endforeach
                 </ol>
             @endif
-        </div>
+        </x-ui.card>
     </div>
 @endsection

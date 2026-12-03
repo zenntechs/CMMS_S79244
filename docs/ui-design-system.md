@@ -106,6 +106,10 @@ Status tones are presentation only. They do not add or change business states.
 | `<x-ui.criticality-badge :criticality="$asset->criticality" />` | Asset criticality pill with its existing meaning |
 | `<x-ui.service-status-badge :status="$asset->service_status" />` | Asset service-status pill |
 | `<x-ui.due-state-badge :state="$dueStatus->state" />` | Due-state pill driven by the existing `DueState` |
+| `<x-ui.work-order-state-badge :state="$workOrder->state" />` | Work-order state pill driven by the existing `WorkOrderState` |
+| `<x-ui.stock-status-badge :item="$spareItem" />` | Strict stock-status pill using `quantity_on_hand < reorder_level` |
+| `<x-ui.movement-type-badge :type="$movement->movement_type" />` | Receipt/issue/adjustment/return movement pill |
+| `<x-ui.work-order-lifecycle :state="$workOrder->state" :returned="$wasReturned" />` | Presentation-only four-stage lifecycle indicator |
 
 Existing forms keep their names, methods, CSRF tokens, route parameters and hidden
 idempotency fields. Presentation components must not recalculate business state:
@@ -149,14 +153,32 @@ progress and badges consume values already produced by models, enums and
   the real accepted readings on the current page and is labelled accordingly.
 - Dense tables keep core operational values visible on phones; lower-priority
   columns may be hidden and repeated in compact form.
+- Work-order lifecycle presentation derives from the existing `WorkOrderState`.
+  `Open → In progress → Submitted → Closed` is shown only as a visual indicator;
+  return-for-correction must reset the Submitted stage and never imply that a
+  returned submission remains complete. Event history uses existing
+  `WorkOrderEvent` rows only.
+- Work-order actions stay behind existing policies and state rules. Do not invent
+  priorities, deadlines, states or transitions; do not imply that closing a work
+  order consumes more stock or changes a maintenance baseline outside the existing
+  closure service.
+- Spare stock status is the strict comparison `quantity_on_hand < reorder_level`.
+  Equality is not below reorder; zero stock with zero reorder is not below reorder.
+  Zero-stock messaging is supplementary. Never sum incompatible units or
+  reconstruct the authoritative balance from movement history.
+- Stock-position bars use a shared derived scale (the larger of on-hand and
+  reorder level) and are labelled as not a storage capacity. Receipts, adjustments
+  and issues retain their existing field names, idempotency keys and authorization.
+- Stock movement forms must keep distinct per-form idempotency keys, fresh UUIDs
+  per new operation intent, old-input retry behaviour and submit-button disabling.
 
 ## 10. Legacy compatibility layer
 
-Work orders, spare parts, reports and audit screens from Phases 0–9 still use
-slate/white utility classes. A scoped dark compatibility layer maps common surfaces,
-text, borders, dividers, status backgrounds and focus rings to semantic tokens. It
-exists only until those screens are rebuilt in 9A.3–9A.4 and must not be treated as
-the long-term styling approach for new work.
+Reports and audit-log screens from Phases 0–9 still use slate/white utility
+classes. A scoped dark compatibility layer maps common surfaces, text, borders,
+dividers, status backgrounds and focus rings to semantic tokens. It exists only
+until those screens are rebuilt in 9A.4 and must not be treated as the long-term
+styling approach for new work.
 
 ## 11. Responsive rules
 
