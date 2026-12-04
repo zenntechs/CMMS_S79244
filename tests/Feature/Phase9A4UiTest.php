@@ -134,13 +134,16 @@ class Phase9A4UiTest extends TestCase
         $equalityResponse->assertOk();
         $equalityResponse->assertSee($equality->code);
         $equalityResponse->assertSee('OK');
-        $equalityResponse->assertDontSee('badge-warning badge-dot', false);
+        $equalityResponse->assertSeeInOrder([$equality->code, 'data-stock-status="ok"'], false);
+        $equalityResponse->assertDontSee('data-stock-status="below"', false);
 
         $zeroResponse = $this->actingAs($this->chief())->get(route('reports.spares', ['search' => $zeroZero->code]));
         $zeroResponse->assertOk();
+        $zeroResponse->assertSee($zeroZero->code);
         $zeroResponse->assertSee('OK');
         $zeroResponse->assertSee('Zero stock');
-        $zeroResponse->assertDontSee('badge-warning badge-dot', false);
+        $zeroResponse->assertSeeInOrder([$zeroZero->code, 'data-stock-status="ok"'], false);
+        $zeroResponse->assertDontSee('data-stock-status="below"', false);
 
         $this->assertSame('10.00', (string) SpareItem::where('code', 'SP-001')->value('quantity_on_hand'));
     }

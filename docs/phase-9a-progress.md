@@ -7,10 +7,12 @@
 **9A.2 parent checkpoint:** `93af483dd40c2ada6e843e8e86550f3a6e65d2ea`
 **9A.3 parent checkpoint:** `e147a124f204d3015db6add29cce7b74e650d1a0`
 **9A.4 parent checkpoint:** `8d56815964bb91dcef2adfad6db9a8806056ebb9`
-**Status:** 9A.1, 9A.2, 9A.3 and 9A.4 COMPLETE — design system, login,
-application shell, dashboard, vessel profile, asset registry and forms,
-maintenance plans, meter readings, work orders, spare-parts inventory, reports
-and audit logs verified. 9A.5 not started.
+**9A.5 parent checkpoint:** `7e80831c9d2154bcf84d9119f44375b2e8adcc6a`
+**Status:** 9A.1–9A.5 COMPLETE — the Professional Maritime Enterprise design system
+now covers login, application shell, dashboard, vessel, assets, maintenance plans,
+meter readings, work orders, spare inventory, reports, audit logs, account
+administration and the custom 403 state. Phase 9A.5 awaits explicit Git checkpoint
+approval; Phase 10 has not started.
 
 ## Milestones
 
@@ -18,7 +20,7 @@ and audit logs verified. 9A.5 not started.
 - 9A.2 — Dashboard, vessel, assets, maintenance plans and meter readings — **complete**.
 - 9A.3 — Work orders and spare-parts inventory — **complete**.
 - 9A.4 — Reports, audit logs and responsive polishing — **complete**.
-- 9A.5 — Browser verification, accessibility review, full regression and final UI acceptance — **not started**.
+- 9A.5 — Final application-wide verification and closeout — **complete (pending checkpoint)**.
 
 ## 9A.1 scope
 
@@ -296,9 +298,59 @@ route, request, migration or CSS-token change was made.
   is synchronised into the Compose `assets` volume and compiled assets are not
   committed.
 
+## 9A.5 scope
+
+Final application-wide quality control, not a redesign. Inspect every supported
+user-facing route, shared shell, navigation, theme control, operational module,
+report, audit page, account directory and error state; fix confirmed defects only.
+
+## 9A.5 results
+
+- Account directory (`/admin/users`): rebuilt with the shared page header,
+  breadcrumbs, account count, card/table, semantic status badges and a responsive
+  layout that moves email and role beneath the account name on small screens.
+  Remains read-only and Chief Engineer only.
+- Custom 403 page: rebuilt as a theme-aware standalone page with the pre-paint theme
+  bootstrap, semantic tokens, skip link, labelled main landmark, brand header,
+  theme toggle, accessible button and the original server-supplied 403 status and
+  explanation.
+- Strict reorder UI assertion: `x-ui.stock-status-badge` now exposes
+  `data-stock-status="below|ok"`; the Phase 9A.4 test asserts the searched item's
+  semantic state in document order instead of a presentation CSS class.
+- Focused tests: 2 new tests in `tests/Feature/Phase9A5UiTest.php` (19 assertions)
+  covering the account directory and 403 design contract, plus three strengthened
+  strict-reorder assertions in the Phase 9A.4 test.
+- Full regression: **306 passed / 1425 assertions** (304 / 1403 baseline preserved
+  plus 2 tests and 22 assertions).
+- Laravel Pint: passed.
+- Vite production build: succeeded and synchronised to the Compose `assets` volume.
+- Playwright: all four viewports, both themes, all three roles; no page-level
+  overflow; theme persistence verified through login, navigation, refresh and
+  logout; drawer Escape/overlay/focus behaviour verified; no unexpected console or
+  CSP errors.
+- Representative contrast samples: light 4.55–17.06, dark 7.02–16.50; statuses keep
+  text labels.
+- Operational fingerprints, migration count, synthetic audit record, `SP-001`
+  ledger value, empty `stock_movement_requests` table and deployment HEAD/status
+  unchanged.
+- Temporary screenshots under `/tmp/opencode/9a5-*.png`; none committed.
+
+## 9A.5 known limitations
+
+- The legacy compatibility CSS is retained defensively; no live redesigned page
+  depends on it.
+- Dense tables compact lower-priority columns and may scroll within their
+  containers.
+- Audit payloads remain recorded before/after values, not a computed diff.
+- Contrast checks were representative samples, not a full WCAG audit.
+- Deployment security blockers remain outstanding (credential rotation/redaction,
+  environment/snapshot permissions, PostgreSQL role reconciliation, distinct
+  session cookies, HTTPS/Secure/HSTS/trusted proxies, final CSP hardening, backup
+  and clean-install verification).
+- Phase 10 clean-install `public/build` ownership remains a concern.
+
 ## Next
 
-Phase 9A.5 may begin after explicit review and Git checkpoint approval. It covers
-final browser verification, accessibility review, full regression and final UI
-acceptance. It must not change report definitions, audit redaction, authorization,
-export contracts or deployment configuration.
+Phase 9A.5 awaits explicit review and Git checkpoint approval. Phase 10 has not
+begun. Production readiness is not claimed while the documented deployment blockers
+remain.

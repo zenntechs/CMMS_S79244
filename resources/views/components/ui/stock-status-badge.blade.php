@@ -7,7 +7,7 @@
     $zeroStock = bccomp($quantity, '0', 2) === 0;
 @endphp
 
-<span {{ $attributes->merge(['class' => 'inline-flex flex-wrap items-center gap-1.5']) }}>
+<span {{ $attributes->merge(['class' => 'inline-flex flex-wrap items-center gap-1.5', 'data-stock-status' => $belowReorder ? 'below' : 'ok']) }}>
     <x-ui.status-badge :tone="$belowReorder ? 'warning' : 'success'" :dot="true">
         {{ $belowReorder ? 'Below reorder' : 'OK' }}
     </x-ui.status-badge>

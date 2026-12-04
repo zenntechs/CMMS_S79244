@@ -142,7 +142,14 @@ progress and badges consume values already produced by models, enums and
 - Form errors are linked with `aria-describedby` and marked `aria-invalid`.
 - Decorative icons are `aria-hidden`.
 - Text contrast measured above WCAG AA for body and navigation pairs in both themes.
+  Representative Phase 9A.5 samples ranged from 4.55 to 17.06 in light and 7.02 to
+  16.50 in dark.
 - Reduced-motion preference disables non-essential transitions.
+- The mobile drawer focuses the close control on open, closes on Escape or overlay
+  click and restores focus to the trigger; desktop collapse keeps `aria-expanded`
+  in sync.
+- Every sampled page has one `h1`, no heading-level skips, labelled form controls,
+  named icon-only controls, labelled navigation landmarks and visible focus.
 
 ## 9. Module presentation rules
 
@@ -175,6 +182,17 @@ progress and badges consume values already produced by models, enums and
   and issues retain their existing field names, idempotency keys and authorization.
 - Stock movement forms must keep distinct per-form idempotency keys, fresh UUIDs
   per new operation intent, old-input retry behaviour and submit-button disabling.
+- The stock-status badge exposes `data-stock-status="below|ok"` for semantic tests;
+  this attribute is derived from the same strict comparison and must not replace
+  the visible label.
+- The account directory is a read-only Chief Engineer surface. It uses the shared
+  page header, card, table and status badges, and must not add account creation,
+  editing or deletion controls that do not exist as routes. On small screens email
+  and role move beneath the account name rather than forcing a squeezed table.
+- The custom 403 page is a standalone theme-aware surface: it includes the pre-paint
+  theme bootstrap, skip link, labelled main landmark, semantic tokens, accessible
+  return action and the server-supplied 403 status. It must not reveal protected
+  content or imply that the denied action succeeded.
 - Reports present only the controller's existing rows, filters, ordering and
   definitions. Do not add metrics, derived totals, alternative due thresholds or
   non-functional filter controls. Missing schedule or reading values are shown as
@@ -197,9 +215,10 @@ progress and badges consume values already produced by models, enums and
 ## 10. Legacy compatibility layer
 
 All primary application screens now use semantic tokens and the `x-ui.*`
-components. A scoped dark compatibility layer remains defensively for any residual
-legacy markup, but it must not be used for new work and no rebuilt module should
-depend on it.
+components, including the account directory and custom 403 page. A scoped dark
+compatibility layer remains defensively for the unused `welcome` view and
+intentional slate tones on the dark sidebar; it must not be used for new work and
+no rebuilt module depends on it.
 
 ## 11. Responsive rules
 

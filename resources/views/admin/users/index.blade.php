@@ -3,41 +3,57 @@
 @section('title', 'Application users')
 
 @section('content')
-    <div class="space-y-6">
-        <div>
-            <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Application users</h1>
-            <p class="mt-1 text-sm text-slate-600">
-                Chief Engineer only. This page is also a live check of the server-side role gate.
-            </p>
+    <x-ui.page-header
+        title="Application users"
+        description="Chief Engineer only. This page is also a live check of the server-side role gate."
+        :breadcrumbs="['Dashboard' => route('dashboard'), 'Application users' => null]"
+    >
+        <x-slot:actions>
+            <span class="text-xs text-[var(--ink-subtle)]">{{ $users->count() }} {{ \Illuminate\Support\Str::plural('account', $users->count()) }}</span>
+        </x-slot:actions>
+    </x-ui.page-header>
+
+    <section class="app-card overflow-hidden" aria-labelledby="application-users-heading">
+        <div class="app-card-header">
+            <div>
+                <h2 id="application-users-heading" class="text-sm font-semibold text-[var(--ink)]">Account register</h2>
+                <p class="mt-0.5 text-xs text-[var(--ink-subtle)]">Read-only directory of application accounts and their role assignment.</p>
+            </div>
         </div>
 
-        <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50">
-                    <tr>
-                        <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-700">Name</th>
-                        <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-700">Email</th>
-                        <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-700">Role</th>
-                        <th scope="col" class="px-4 py-3 text-left font-semibold text-slate-700">Status</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @foreach ($users as $user)
+        @if ($users->isEmpty())
+            <x-ui.empty-state title="No application accounts found." description="Seeded and created accounts will appear here." />
+        @else
+            <div class="overflow-x-auto">
+                <table class="app-table">
+                    <thead>
                         <tr>
-                            <td class="px-4 py-3 font-medium text-slate-900">{{ $user->name }}</td>
-                            <td class="px-4 py-3 text-slate-600">{{ $user->email }}</td>
-                            <td class="px-4 py-3 text-slate-600">{{ $user->role->label() }}</td>
-                            <td class="px-4 py-3">
-                                @if ($user->is_active)
-                                    <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">Active</span>
-                                @else
-                                    <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">Inactive</span>
-                                @endif
-                            </td>
+                            <th scope="col">Name</th>
+                            <th scope="col" class="hidden md:table-cell">Email</th>
+                            <th scope="col" class="hidden lg:table-cell">Role</th>
+                            <th scope="col">Status</th>
                         </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
+                    </thead>
+                    <tbody>
+                        @foreach ($users as $account)
+                            <tr>
+                                <td>
+                                    <span class="font-medium text-[var(--ink)]">{{ $account->name }}</span>
+                                    <span class="mt-0.5 block break-all text-xs text-[var(--ink-subtle)] md:hidden">{{ $account->email }}</span>
+                                    <span class="mt-1 block text-xs text-[var(--ink-subtle)] lg:hidden">{{ $account->role->label() }}</span>
+                                </td>
+                                <td class="hidden break-all md:table-cell">{{ $account->email }}</td>
+                                <td class="hidden whitespace-nowrap lg:table-cell">{{ $account->role->label() }}</td>
+                                <td>
+                                    <x-ui.status-badge :tone="$account->is_active ? 'success' : 'neutral'" :dot="true">
+                                        {{ $account->is_active ? 'Active' : 'Inactive' }}
+                                    </x-ui.status-badge>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </section>
 @endsection

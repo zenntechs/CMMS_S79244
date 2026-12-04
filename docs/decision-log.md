@@ -399,3 +399,14 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-106 | Audit payload rendering distinguishes absent fields from explicit nulls | Accepted | Only recorded keys are shown; a recorded null is labelled `null`, booleans/numbers keep their type treatment, and nested objects/lists render recursively with escaped output. |
 | ADR-107 | Dense report and audit tables repeat essential values compactly on small screens | Accepted | Lower-priority columns are hidden at narrow widths while core record identity, state and quantities remain visible; page-level horizontal overflow is avoided. |
 | ADR-108 | Phase 9A.4 changes presentation only | Accepted | Controllers, services, models, policies, routes, requests, migrations, report definitions, CSV security, redaction, authorization and security headers were not changed for visual reasons. |
+
+---
+
+## 26. Phase 9A.5 final closeout decisions (4 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-109 | The account directory uses the shared page-header/card/table/badge patterns and stays read-only | Accepted | Only presentation changed; Chief Engineer authorization and the absence of account mutation routes are preserved. Mobile layout repeats email and role beneath the name. |
+| ADR-110 | The custom 403 page uses the pre-paint theme bootstrap and semantic design tokens | Accepted | The server still returns HTTP 403; explanation, dashboard/sign-in destination and no-change statement are preserved. No protected content is shown. |
+| ADR-111 | Stock status exposes semantic `data-stock-status` values for row-scoped tests | Accepted | Values derive from the same strict comparison as the visible badge; the Phase 9A.4 test now asserts the searched item's state instead of a presentation CSS class. |
+| ADR-112 | Phase 9A.5 changes presentation and UI-test semantics only | Accepted | No route, controller, model, policy, middleware, migration, business rule, export contract, audit redaction or security header changed. |
