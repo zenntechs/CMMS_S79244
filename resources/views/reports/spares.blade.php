@@ -3,70 +3,136 @@
 @section('title', 'Spare-parts inventory report')
 
 @section('content')
-    <div class="space-y-6">
-        <div class="flex items-center justify-between">
-            <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Spare-parts inventory report</h1>
-            <a href="{{ route('reports.index') }}" class="text-sm font-medium text-slate-600 hover:text-slate-900">Reports</a>
-        </div>
+    @php
+        $hasFilters = collect(['search', 'status', 'active'])
+            ->contains(fn (string $key): bool => request()->filled($key));
+    @endphp
 
-        <form method="GET" action="{{ route('reports.spares') }}" class="flex flex-wrap gap-3">
-            <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search code / description / unit" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-            <select name="status" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                <option value="">All stock statuses</option>
-                <option value="low" @selected(($filters['status'] ?? '') === 'low')>Below reorder</option>
-                <option value="ok" @selected(($filters['status'] ?? '') === 'ok')>OK</option>
-            </select>
-            <select name="active" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                <option value="">All items</option>
-                <option value="active" @selected(($filters['active'] ?? '') === 'active')>Active</option>
-                <option value="inactive" @selected(($filters['active'] ?? '') === 'inactive')>Inactive</option>
-            </select>
-            <button type="submit" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Filter</button>
-            <a href="{{ route('reports.spares') }}" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Reset</a>
-            <a href="{{ route('reports.spares.export', request()->query()) }}" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Export CSV</a>
+    <x-ui.page-header
+        title="Spare-parts inventory report"
+        description="Stored on-hand quantities are authoritative. Stock status uses the strict rule quantity on hand below reorder level; equality is not below reorder."
+        :breadcrumbs="['Reports' => route('reports.index'), 'Spare inventory' => null]"
+    >
+        <x-slot:actions>
+            <x-ui.button :href="route('reports.spares.export', request()->query())" variant="secondary">Export CSV</x-ui.button>
+        </x-slot:actions>
+    </x-ui.page-header>
+
+    <div class="space-y-5">
+        <form method="GET" action="{{ route('reports.spares') }}" class="app-card p-4">
+            <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_13rem_13rem_auto] xl:items-end">
+                <x-ui.input name="search" label="Search" type="search" :value="$filters['search'] ?? ''" placeholder="Code, description or unit" />
+                <div>
+                    <label for="status" class="app-label">Stock status</label>
+                    <select id="status" name="status" class="app-input mt-1.5">
+                        <option value="">All stock statuses</option>
+                        <option value="low" @selected(($filters['status'] ?? '') === 'low')>Below reorder</option>
+                        <option value="ok" @selected(($filters['status'] ?? '') === 'ok')>OK</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="active" class="app-label">Item state</label>
+                    <select id="active" name="active" class="app-input mt-1.5">
+                        <option value="">All items</option>
+                        <option value="active" @selected(($filters['active'] ?? '') === 'active')>Active</option>
+                        <option value="inactive" @selected(($filters['active'] ?? '') === 'inactive')>Inactive</option>
+                    </select>
+                </div>
+                <div class="flex gap-2">
+                    <x-ui.button type="submit" variant="primary">Apply filters</x-ui.button>
+                    <x-ui.button :href="route('reports.spares')" variant="secondary">Reset</x-ui.button>
+                </div>
+            </div>
+            @if ($errors->any())
+                <div class="mt-3 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <p class="app-error">{{ $error }}</p>
+                    @endforeach
+                </div>
+            @endif
+            <p class="mt-3 text-xs text-[var(--ink-subtle)]">CSV export includes all authorised records matching these filters, not just this page.</p>
         </form>
 
-        <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50">
-                    <tr>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Code</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Description</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Unit</th>
-                        <th class="px-4 py-3 text-right font-semibold text-slate-700">On hand</th>
-                        <th class="px-4 py-3 text-right font-semibold text-slate-700">Reorder level</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Status</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Active</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse ($items as $item)
-                        <tr>
-                            <td class="px-4 py-3 font-medium text-slate-900">
-                                <a href="{{ route('spares.show', $item) }}" class="hover:underline">{{ $item->code }}</a>
-                            </td>
-                            <td class="px-4 py-3 text-slate-700">{{ $item->description }}</td>
-                            <td class="px-4 py-3 text-slate-600">{{ $item->unit }}</td>
-                            <td class="px-4 py-3 text-right text-slate-900">{{ number_format((float) $item->quantity_on_hand, 2) }}</td>
-                            <td class="px-4 py-3 text-right text-slate-600">{{ number_format((float) $item->reorder_level, 2) }}</td>
-                            <td class="px-4 py-3">
-                                @if (! $item->is_active)
-                                    <span class="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">Inactive</span>
-                                @elseif ($item->quantity_on_hand < $item->reorder_level)
-                                    <span class="rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800">Below reorder</span>
-                                @else
-                                    <span class="rounded-full bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-800">OK</span>
-                                @endif
-                            </td>
-                            <td class="px-4 py-3 text-slate-600">{{ $item->is_active ? 'Yes' : 'No' }}</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No spare items match the selected filters.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <section class="app-card overflow-hidden" aria-labelledby="spares-report-heading">
+            <div class="app-card-header">
+                <div>
+                    <h2 id="spares-report-heading" class="text-sm font-semibold text-[var(--ink)]">Inventory register</h2>
+                    <p class="mt-0.5 text-xs text-[var(--ink-subtle)]">
+                        @if ($items->total() > 0)
+                            Showing {{ $items->firstItem() }}–{{ $items->lastItem() }} of {{ $items->total() }} {{ \Illuminate\Support\Str::plural('item', $items->total()) }}
+                        @else
+                            No matching spare items
+                        @endif
+                    </p>
+                </div>
+                @if ($hasFilters)
+                    <x-ui.status-badge tone="info">Filtered results</x-ui.status-badge>
+                @endif
+            </div>
 
-        {{ $items->links() }}
+            @if ($items->isEmpty())
+                @if ($hasFilters)
+                    <x-ui.empty-state title="No spare items match the selected filters." description="Try a broader search term or clear the stock status and item state filters.">
+                        <x-ui.button :href="route('reports.spares')" variant="secondary" size="sm">Reset filters</x-ui.button>
+                    </x-ui.empty-state>
+                @else
+                    <x-ui.empty-state title="No spare items are available." description="Spare items will appear here once they are recorded." />
+                @endif
+            @else
+                <div class="overflow-x-auto">
+                    <table class="app-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Code</th>
+                                <th scope="col">Description</th>
+                                <th scope="col" class="hidden sm:table-cell">Unit</th>
+                                <th scope="col" class="hidden text-right sm:table-cell">On hand</th>
+                                <th scope="col" class="hidden text-right sm:table-cell">Reorder level</th>
+                                <th scope="col" class="hidden sm:table-cell">Status</th>
+                                <th scope="col" class="hidden lg:table-cell">Item state</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($items as $item)
+                                <tr>
+                                    <td class="whitespace-nowrap">
+                                        <a href="{{ route('spares.show', $item) }}">{{ $item->code }}</a>
+                                    </td>
+                                    <td>
+                                        {{ $item->description }}
+                                        <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:hidden">
+                                            <span class="font-medium text-[var(--ink)]">{{ number_format((float) $item->quantity_on_hand, 2) }} {{ $item->unit }} on hand</span>
+                                            <span class="text-[var(--ink-subtle)]">Reorder {{ number_format((float) $item->reorder_level, 2) }} {{ $item->unit }}</span>
+                                            @if (! $item->is_active)
+                                                <x-ui.status-badge tone="neutral" :dot="true">Inactive</x-ui.status-badge>
+                                            @else
+                                                <x-ui.stock-status-badge :item="$item" />
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="hidden sm:table-cell">{{ $item->unit }}</td>
+                                    <td class="hidden whitespace-nowrap text-right font-medium text-[var(--ink)] sm:table-cell">{{ number_format((float) $item->quantity_on_hand, 2) }}</td>
+                                    <td class="hidden whitespace-nowrap text-right sm:table-cell">{{ number_format((float) $item->reorder_level, 2) }}</td>
+                                    <td class="hidden sm:table-cell">
+                                        @if (! $item->is_active)
+                                            <x-ui.status-badge tone="neutral" :dot="true">Inactive</x-ui.status-badge>
+                                        @else
+                                            <x-ui.stock-status-badge :item="$item" />
+                                        @endif
+                                    </td>
+                                    <td class="hidden lg:table-cell">{{ $item->is_active ? 'Active' : 'Inactive' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                @if ($items->hasPages())
+                    <div class="border-t border-[var(--border)] px-4 py-3">
+                        {{ $items->links() }}
+                    </div>
+                @endif
+            @endif
+        </section>
     </div>
 @endsection

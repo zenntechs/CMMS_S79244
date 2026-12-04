@@ -6,17 +6,18 @@
 **Starting checkpoint:** `179970840903d2fc9f7be25db060b52c6666bb0e`
 **9A.2 parent checkpoint:** `93af483dd40c2ada6e843e8e86550f3a6e65d2ea`
 **9A.3 parent checkpoint:** `e147a124f204d3015db6add29cce7b74e650d1a0`
-**Status:** 9A.1, 9A.2 and 9A.3 COMPLETE — design system, login, application
-shell, dashboard, vessel profile, asset registry and forms, maintenance plans,
-meter readings, work orders and spare-parts inventory verified. 9A.4–9A.5 not
-started.
+**9A.4 parent checkpoint:** `8d56815964bb91dcef2adfad6db9a8806056ebb9`
+**Status:** 9A.1, 9A.2, 9A.3 and 9A.4 COMPLETE — design system, login,
+application shell, dashboard, vessel profile, asset registry and forms,
+maintenance plans, meter readings, work orders, spare-parts inventory, reports
+and audit logs verified. 9A.5 not started.
 
 ## Milestones
 
 - 9A.1 — Design system, login, shared layout, sidebar, top navigation and theme toggle — **complete**.
 - 9A.2 — Dashboard, vessel, assets, maintenance plans and meter readings — **complete**.
 - 9A.3 — Work orders and spare-parts inventory — **complete**.
-- 9A.4 — Reports, audit logs and responsive polishing — **not started**.
+- 9A.4 — Reports, audit logs and responsive polishing — **complete**.
 - 9A.5 — Browser verification, accessibility review, full regression and final UI acceptance — **not started**.
 
 ## 9A.1 scope
@@ -209,8 +210,95 @@ service, model, policy, route, request, migration or CSS-token change was made.
   is synchronised into the Compose `assets` volume and compiled assets are not
   committed.
 
+## 9A.4 scope
+
+Rebuild the existing reporting and audit-log screens with the same tokens and
+`x-ui.*` components, without changing routes, controllers, policies, validation,
+report definitions, export contracts, redaction or security headers:
+
+- Report navigation and the four existing reports.
+- Maintenance due, work-order, spare inventory and spare movement reports.
+- Existing report filters, pagination and CSV export controls.
+- Audit-log registry and audit-event detail.
+- Structured before-and-after payload presentation using only the redacted
+  controller-supplied data.
+
+New reusable components: `x-ui.report-card`, `x-ui.audit-action-badge`,
+`x-ui.audit-value` and `x-ui.audit-scalar`. No controller, service, model, policy,
+route, request, migration or CSS-token change was made.
+
+## 9A.4 results
+
+- Report navigation: four purpose-built report cards, breadcrumbs, consistent
+  export guidance and a clear explanation that CSV exports contain all authorised
+  matching records rather than only the displayed page.
+- Maintenance due report: labelled filters, plan/asset identity, trigger type,
+  existing due-state badge, trigger cause, due date or running-hour threshold and
+  latest meter reading. Missing schedule or reading values are shown as
+  "Not recorded". Due semantics still come only from `DueStatusCalculator`.
+- Work-order report: filter panel, result count, work-order state badge, plan and
+  asset links, assignee, creation, submission and closure dates. Technician
+  scoping stays enforced by `ReportController`; the assignment filter is hidden
+  from technicians.
+- Spare inventory report: strict stock-status badge based on
+  `quantity_on_hand < reorder_level`, stored balances and reorder levels, unit and
+  active/inactive state. Equality and zero/zero are not below reorder.
+- Spare movement report: movement-type badges, signed quantities with exact
+  decimals, recorded balance after, related work order, actor and reason.
+  Historical balances are displayed as stored and never recalculated.
+- Report filters retain their existing names, validation and query parameters.
+  Pagination links persist filters; export links carry the same query parameters
+  and remain server-streamed by the existing controller.
+- Audit registry: timestamp, actor, friendly action label with the original
+  identifier retained, entity type, entity identifier, reason and detail links.
+  Filters, ordering, pagination and Chief Engineer/Viewer read-only access are
+  unchanged; Technician access remains denied.
+- Audit detail: event identity, actor and timestamp, entity, reason, and structured
+  before/after rendering for nested objects, lists, booleans, numbers, long
+  strings, empty values and explicit nulls. A recorded null is distinguished from
+  an absent field.
+- Redaction: before/after payloads are decoded only from the strings already
+  produced by `AuditController`; no raw model payload is read in Blade or
+  JavaScript. Nested sensitive keys and sensitive-parent subtrees remain
+  `[redacted]`; untrusted text stays escaped.
+- Focused UI tests: 12 new tests in `tests/Feature/Phase9A4UiTest.php` covering
+  report navigation, filter/export/pagination contracts, role-specific visibility,
+  status badges, strict reorder edges, signed movement quantities, structured
+  audit payloads, nested redaction, escaping, empty states and read-only behaviour.
+- Full regression: **304 passed / 1403 assertions** (292 / 1304 baseline preserved
+  plus 12 tests / 99 assertions).
+- Laravel Pint: passed.
+- Vite production build: succeeded and synchronised to the Compose `assets` volume.
+- Playwright: 1440×900, 1280×720, 768×1024 and 390×844; light and dark; Chief
+  Engineer, Technician and Viewer; no console errors, failed requests, CSP
+  violations or page-level horizontal overflow. Technician audit access returned
+  the expected 403.
+- Operational fingerprints, migration count, synthetic audit record, `SP-001`
+  ledger value, empty `stock_movement_requests` table and deployment HEAD/status
+  unchanged.
+- Temporary screenshots are stored outside the repository under `/tmp/opencode`
+  and are not committed.
+
+## 9A.4 known limitations
+
+- Report definitions and CSV columns are unchanged; the UI does not add new
+  metrics, filters or derived totals.
+- CSV exports remain server-generated streams. The interface explains their scope
+  but does not preview or download files during verification.
+- Dense report and audit tables hide lower-priority columns on smaller viewports
+  and repeat essential values compactly; the table container may scroll
+  horizontally without causing page-level overflow.
+- Audit payloads are presented as recorded before/after values, not as a computed
+  field-level diff.
+- CSP `script-src 'unsafe-inline'` remains a documented deployment blocker; it was
+  not weakened or expanded for this phase.
+- The host `public/build` directory remains Docker-managed; the production build
+  is synchronised into the Compose `assets` volume and compiled assets are not
+  committed.
+
 ## Next
 
-Phase 9A.4 may begin after explicit review and Git checkpoint approval. It should
-rebuild reports and audit-log screens with the same tokens and components, without
-changing routes, authorization, reporting rules or security headers.
+Phase 9A.5 may begin after explicit review and Git checkpoint approval. It covers
+final browser verification, accessibility review, full regression and final UI
+acceptance. It must not change report definitions, audit redaction, authorization,
+export contracts or deployment configuration.

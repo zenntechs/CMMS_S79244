@@ -110,6 +110,10 @@ Status tones are presentation only. They do not add or change business states.
 | `<x-ui.stock-status-badge :item="$spareItem" />` | Strict stock-status pill using `quantity_on_hand < reorder_level` |
 | `<x-ui.movement-type-badge :type="$movement->movement_type" />` | Receipt/issue/adjustment/return movement pill |
 | `<x-ui.work-order-lifecycle :state="$workOrder->state" :returned="$wasReturned" />` | Presentation-only four-stage lifecycle indicator |
+| `<x-ui.report-card title="..." description="..." :href="..." icon="..." meta="..." />` | Report navigation card; links only to an existing report route |
+| `<x-ui.audit-action-badge :action="$event->action" />` | Friendly known-action label that retains the original audit identifier |
+| `<x-ui.audit-value :value="$decodedPayload" />` | Structured, escaped audit payload rendering for objects, lists and scalars |
+| `<x-ui.audit-scalar :value="$value" />` | Null, boolean, numeric and string payload values with explicit type treatment |
 
 Existing forms keep their names, methods, CSRF tokens, route parameters and hidden
 idempotency fields. Presentation components must not recalculate business state:
@@ -171,14 +175,31 @@ progress and badges consume values already produced by models, enums and
   and issues retain their existing field names, idempotency keys and authorization.
 - Stock movement forms must keep distinct per-form idempotency keys, fresh UUIDs
   per new operation intent, old-input retry behaviour and submit-button disabling.
+- Reports present only the controller's existing rows, filters, ordering and
+  definitions. Do not add metrics, derived totals, alternative due thresholds or
+  non-functional filter controls. Missing schedule or reading values are shown as
+  not recorded rather than inferred.
+- CSV export controls must link to the existing server-side export route with the
+  current query parameters. They export all authorised matching records, not only
+  the current page, and must never be replaced by client-side CSV generation.
+- Audit labels may translate known action identifiers into friendly wording, but
+  must retain the original identifier. Unknown actions fall back to readable
+  headline text without inventing meaning.
+- Audit before/after panels may decode only the already-redacted strings supplied
+  by `AuditController`. Never read raw audit model payloads in Blade or
+  JavaScript. Present absent fields, explicit nulls, booleans, numbers, lists,
+  nested objects and long strings truthfully; do not infer a diff that the stored
+  payload does not support.
+- Audit screens remain read-only. Chief Engineer and Viewer access is read-only;
+  Technician access stays denied. Do not add edit, delete or unsupported filter
+  actions.
 
 ## 10. Legacy compatibility layer
 
-Reports and audit-log screens from Phases 0–9 still use slate/white utility
-classes. A scoped dark compatibility layer maps common surfaces, text, borders,
-dividers, status backgrounds and focus rings to semantic tokens. It exists only
-until those screens are rebuilt in 9A.4 and must not be treated as the long-term
-styling approach for new work.
+All primary application screens now use semantic tokens and the `x-ui.*`
+components. A scoped dark compatibility layer remains defensively for any residual
+legacy markup, but it must not be used for new work and no rebuilt module should
+depend on it.
 
 ## 11. Responsive rules
 

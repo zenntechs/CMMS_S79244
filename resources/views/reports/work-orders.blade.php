@@ -3,81 +3,152 @@
 @section('title', 'Work-order report')
 
 @section('content')
-    <div class="space-y-6">
-        <div class="flex items-center justify-between">
-            <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Work-order report</h1>
-            <a href="{{ route('reports.index') }}" class="text-sm font-medium text-slate-600 hover:text-slate-900">Reports</a>
-        </div>
+    @php
+        $hasFilters = collect(['state', 'assigned_to', 'asset_id', 'plan_id', 'date_from', 'date_to'])
+            ->contains(fn (string $key): bool => request()->filled($key));
+        $isTechnician = auth()->user()->isTechnician();
+    @endphp
 
-        <form method="GET" action="{{ route('reports.work-orders') }}" class="flex flex-wrap gap-3">
-            <select name="state" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                <option value="">All states</option>
-                @foreach (['open','in_progress','submitted','closed'] as $state)
-                    <option value="{{ $state }}" @selected(($filters['state'] ?? '') === $state)>{{ ucfirst(str_replace('_', ' ', $state)) }}</option>
-                @endforeach
-            </select>
-            @if (! auth()->user()->isTechnician())
-                <select name="assigned_to" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                    <option value="">All technicians</option>
-                    @foreach ($technicians as $technician)
-                        <option value="{{ $technician->id }}" @selected(($filters['assigned_to'] ?? '') === $technician->id)>{{ $technician->name }}</option>
+    <x-ui.page-header
+        title="Work-order report"
+        description="Recorded work-order lifecycle state, assignment and creation, submission and closure dates. No priority, target or performance metric is calculated."
+        :breadcrumbs="['Reports' => route('reports.index'), 'Work orders' => null]"
+    >
+        <x-slot:actions>
+            <x-ui.button :href="route('reports.work-orders.export', request()->query())" variant="secondary">Export CSV</x-ui.button>
+        </x-slot:actions>
+    </x-ui.page-header>
+
+    <div class="space-y-5">
+        <form method="GET" action="{{ route('reports.work-orders') }}" class="app-card p-4">
+            <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                <div>
+                    <label for="state" class="app-label">Lifecycle state</label>
+                    <select id="state" name="state" class="app-input mt-1.5">
+                        <option value="">All states</option>
+                        @foreach (['open', 'in_progress', 'submitted', 'closed'] as $state)
+                            <option value="{{ $state }}" @selected(($filters['state'] ?? '') === $state)>{{ ucfirst(str_replace('_', ' ', $state)) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @if (! $isTechnician)
+                    <div>
+                        <label for="assigned_to" class="app-label">Assigned technician</label>
+                        <select id="assigned_to" name="assigned_to" class="app-input mt-1.5">
+                            <option value="">All technicians</option>
+                            @foreach ($technicians as $technician)
+                                <option value="{{ $technician->id }}" @selected(($filters['assigned_to'] ?? '') === $technician->id)>{{ $technician->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
+                <div>
+                    <label for="asset_id" class="app-label">Asset</label>
+                    <select id="asset_id" name="asset_id" class="app-input mt-1.5">
+                        <option value="">All assets</option>
+                        @foreach ($assets as $asset)
+                            <option value="{{ $asset->id }}" @selected(($filters['asset_id'] ?? '') === $asset->id)>{{ $asset->code }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="plan_id" class="app-label">Maintenance plan</label>
+                    <select id="plan_id" name="plan_id" class="app-input mt-1.5">
+                        <option value="">All plans</option>
+                        @foreach ($plans as $plan)
+                            <option value="{{ $plan->id }}" @selected(($filters['plan_id'] ?? '') === $plan->id)>{{ $plan->code }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <x-ui.input name="date_from" label="Created from" type="date" :value="$filters['date_from'] ?? ''" />
+                <x-ui.input name="date_to" label="Created to" type="date" :value="$filters['date_to'] ?? ''" />
+                <div class="flex items-end gap-2 md:col-span-2 xl:col-span-2">
+                    <x-ui.button type="submit" variant="primary">Apply filters</x-ui.button>
+                    <x-ui.button :href="route('reports.work-orders')" variant="secondary">Reset</x-ui.button>
+                </div>
+            </div>
+            @if ($errors->any())
+                <div class="mt-3 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <p class="app-error">{{ $error }}</p>
                     @endforeach
-                </select>
+                </div>
             @endif
-            <select name="asset_id" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                <option value="">All assets</option>
-                @foreach ($assets as $asset)
-                    <option value="{{ $asset->id }}" @selected(($filters['asset_id'] ?? '') === $asset->id)>{{ $asset->code }}</option>
-                @endforeach
-            </select>
-            <select name="plan_id" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-                <option value="">All plans</option>
-                @foreach ($plans as $plan)
-                    <option value="{{ $plan->id }}" @selected(($filters['plan_id'] ?? '') === $plan->id)>{{ $plan->code }}</option>
-                @endforeach
-            </select>
-            <input type="date" name="date_from" value="{{ $filters['date_from'] ?? '' }}" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-            <input type="date" name="date_to" value="{{ $filters['date_to'] ?? '' }}" class="rounded-md border border-slate-300 px-3 py-2 text-sm">
-            <button type="submit" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Filter</button>
-            <a href="{{ route('reports.work-orders') }}" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Reset</a>
-            <a href="{{ route('reports.work-orders.export', request()->query()) }}" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Export CSV</a>
+            @if ($isTechnician)
+                <p class="mt-3 text-xs text-[var(--ink-subtle)]">Technicians only see work orders assigned to them. The export uses the same scope.</p>
+            @endif
+            <p class="mt-3 text-xs text-[var(--ink-subtle)]">CSV export includes all authorised records matching these filters, not just this page.</p>
         </form>
 
-        <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50">
-                    <tr>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Reference</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Plan / Asset</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Assigned to</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">State</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Created</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Submitted</th>
-                        <th class="px-4 py-3 text-left font-semibold text-slate-700">Closed</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse ($workOrders as $workOrder)
-                        <tr>
-                            <td class="px-4 py-3 font-medium text-slate-900">
-                                <a href="{{ route('work-orders.show', $workOrder) }}" class="hover:underline">{{ $workOrder->reference }}</a>
-                            </td>
-                            <td class="px-4 py-3 text-slate-700">{{ $workOrder->plan->code }} — {{ $workOrder->plan->asset->code }}</td>
-                            <td class="px-4 py-3 text-slate-600">{{ $workOrder->assignee?->name ?? '—' }}</td>
-                            <td class="px-4 py-3">
-                                <span class="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">{{ $workOrder->state->label() }}</span>
-                            </td>
-                            <td class="px-4 py-3 text-slate-600">{{ $workOrder->created_at->format('Y-m-d H:i') }}</td>
-                            <td class="px-4 py-3 text-slate-600">{{ $workOrder->submitted_at?->format('Y-m-d H:i') ?? '—' }}</td>
-                            <td class="px-4 py-3 text-slate-600">{{ $workOrder->closed_at?->format('Y-m-d H:i') ?? '—' }}</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No work orders match the selected filters.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        <section class="app-card overflow-hidden" aria-labelledby="work-order-report-heading">
+            <div class="app-card-header">
+                <div>
+                    <h2 id="work-order-report-heading" class="text-sm font-semibold text-[var(--ink)]">Work-order register</h2>
+                    <p class="mt-0.5 text-xs text-[var(--ink-subtle)]">
+                        @if ($workOrders->total() > 0)
+                            Showing {{ $workOrders->firstItem() }}–{{ $workOrders->lastItem() }} of {{ $workOrders->total() }} {{ \Illuminate\Support\Str::plural('work order', $workOrders->total()) }}
+                        @else
+                            No matching work orders
+                        @endif
+                    </p>
+                </div>
+                @if ($hasFilters)
+                    <x-ui.status-badge tone="info">Filtered results</x-ui.status-badge>
+                @endif
+            </div>
 
-        {{ $workOrders->links() }}
+            @if ($workOrders->isEmpty())
+                @if ($hasFilters)
+                    <x-ui.empty-state title="No work orders match the selected filters." description="Try a broader state, asset or date range.">
+                        <x-ui.button :href="route('reports.work-orders')" variant="secondary" size="sm">Reset filters</x-ui.button>
+                    </x-ui.empty-state>
+                @else
+                    <x-ui.empty-state title="No work orders are available." description="Work orders will appear here once they are created." />
+                @endif
+            @else
+                <div class="overflow-x-auto">
+                    <table class="app-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Reference</th>
+                                <th scope="col" class="hidden md:table-cell">Plan / Asset</th>
+                                <th scope="col" class="hidden lg:table-cell">Assigned to</th>
+                                <th scope="col">State</th>
+                                <th scope="col" class="hidden sm:table-cell">Created</th>
+                                <th scope="col" class="hidden xl:table-cell">Submitted</th>
+                                <th scope="col" class="hidden xl:table-cell">Closed</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($workOrders as $workOrder)
+                                <tr>
+                                    <td>
+                                        <a href="{{ route('work-orders.show', $workOrder) }}">{{ $workOrder->reference }}</a>
+                                        <span class="mt-0.5 block text-xs text-[var(--ink-subtle)] md:hidden">{{ $workOrder->plan->code }} · {{ $workOrder->plan->asset->code }}</span>
+                                        <span class="mt-0.5 block text-xs text-[var(--ink-subtle)] lg:hidden">{{ $workOrder->assignee?->name ?? 'Unassigned' }}</span>
+                                        <span class="mt-0.5 block text-xs text-[var(--ink-subtle)] sm:hidden">Created {{ $workOrder->created_at->format('Y-m-d H:i') }}</span>
+                                    </td>
+                                    <td class="hidden md:table-cell">
+                                        <a href="{{ route('plans.show', $workOrder->plan) }}">{{ $workOrder->plan->code }}</a>
+                                        <span class="mt-0.5 block text-xs text-[var(--ink-subtle)]">{{ $workOrder->plan->asset->code }}</span>
+                                    </td>
+                                    <td class="hidden lg:table-cell">{{ $workOrder->assignee?->name ?? '—' }}</td>
+                                    <td><x-ui.work-order-state-badge :state="$workOrder->state" /></td>
+                                    <td class="hidden whitespace-nowrap sm:table-cell">{{ $workOrder->created_at->format('Y-m-d H:i') }}</td>
+                                    <td class="hidden whitespace-nowrap xl:table-cell">{{ $workOrder->submitted_at?->format('Y-m-d H:i') ?? '—' }}</td>
+                                    <td class="hidden whitespace-nowrap xl:table-cell">{{ $workOrder->closed_at?->format('Y-m-d H:i') ?? '—' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                @if ($workOrders->hasPages())
+                    <div class="border-t border-[var(--border)] px-4 py-3">
+                        {{ $workOrders->links() }}
+                    </div>
+                @endif
+            @endif
+        </section>
     </div>
 @endsection

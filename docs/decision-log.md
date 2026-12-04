@@ -384,3 +384,18 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-098 | Stock-position bars use a shared derived scale and are explicitly not a capacity | Accepted | The scale spans the larger of on-hand and reorder level, preserves exact quantities/units and does not imply a maximum stock level that is not stored. |
 | ADR-099 | Every stock movement form keeps its own idempotency key | Accepted | Rendered receipt, adjustment and issue forms retain hidden `idempotency_key` fields with fresh UUIDs and distinct keys; old input is reused only for the matching retried operation. |
 | ADR-100 | Phase 9A.3 changes presentation only | Accepted | Controllers, services, models, policies, routes, requests, migrations, lifecycle rules, stock arithmetic, transaction/locking behaviour and security headers were not changed. |
+
+---
+
+## 25. Phase 9A.4 report and audit UI decisions (4 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-101 | Report navigation links only to the four existing report routes | Accepted | No report-overview route, report type or server metric was created. |
+| ADR-102 | Report exports keep the existing server-streamed CSV contract | Accepted | Export links reuse current query parameters and existing authorization scopes; no client-side CSV generation was introduced. |
+| ADR-103 | Report status presentation reuses the existing badges and calculators | Accepted | Maintenance due status comes only from `DueStatusCalculator`; work-order and movement badges reuse their existing enums; stock status keeps `quantity_on_hand < reorder_level`. |
+| ADR-104 | Audit action labels may be friendly while retaining the original identifier | Accepted | Known actions receive readable labels; unknown actions use a neutral headline fallback without invented meaning. |
+| ADR-105 | Audit before/after payloads are rendered only from controller-redacted strings | Accepted | Blade decodes the supplied `$before` and `$after` strings; it never reads raw model payloads or bypasses recursive redaction. |
+| ADR-106 | Audit payload rendering distinguishes absent fields from explicit nulls | Accepted | Only recorded keys are shown; a recorded null is labelled `null`, booleans/numbers keep their type treatment, and nested objects/lists render recursively with escaped output. |
+| ADR-107 | Dense report and audit tables repeat essential values compactly on small screens | Accepted | Lower-priority columns are hidden at narrow widths while core record identity, state and quantities remain visible; page-level horizontal overflow is avoided. |
+| ADR-108 | Phase 9A.4 changes presentation only | Accepted | Controllers, services, models, policies, routes, requests, migrations, report definitions, CSV security, redaction, authorization and security headers were not changed for visual reasons. |
