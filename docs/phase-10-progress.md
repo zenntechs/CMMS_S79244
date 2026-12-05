@@ -4,16 +4,16 @@
 **Student ID:** S79244
 **Phase:** 10 — Environment security and release readiness
 **Approved parent checkpoint:** `bfce812c2ff2dc0c3f651bfeb498cf7a28a81b65`
-**Status:** Phase 10A.1 and Phase 10A.2A complete. Phase 10A.2B.1 complete pending
-review. Phases 10A.2B.2, 10A.2C, 10A.2D, 10B, 10C, 10D and 11 have not started.
+**Status:** Phase 10A.1, 10A.2A and 10A.2B.1 complete. Phase 10A.2B.2 complete
+pending review. Phases 10A.2C, 10A.2D, 10B, 10C, 10D and 11 have not started.
 
 ## Milestones
 
 - 10A.1 — Read-only environment security preflight and remediation planning — **complete**.
 - 10A.2A — Dependency security remediation in development — **complete and accepted** (commit `3a0fdd6`).
 - 10A.2B — Secure backups, file permissions and credential rotation — **in progress**.
-  - 10A.2B.1 — Secure recovery preparation and file permissions — **complete (pending checkpoint)**.
-  - 10A.2B.2 — Credential rotation, account rehashing and snapshot redaction — **not started**.
+  - 10A.2B.1 — Secure recovery preparation and file permissions — **complete and accepted** (commit `6d2f86a`).
+  - 10A.2B.2 — Credential rotation, account rehashing and snapshot redaction — **complete (pending checkpoint)**.
 - 10A.2C — PostgreSQL least-privilege and configuration reconciliation — **not started**.
 - 10A.2D — Session isolation, CSP assessment and security closeout — **not started**.
 - 10B — Backup and restoration verification — **not started**.
@@ -76,15 +76,27 @@ Apache workers must read them; all other confirmed sensitive files are owner-onl
 No credential, role, grant, APP_KEY or operational record changed.
 See `docs/phase-10a-2b-1-completion-report.md`.
 
+## Phase 10A.2B.2 result
+
+Both database role passwords, both seed values and all ten demonstration-account
+passwords were rotated; sessions and remember tokens were invalidated; the three
+literal historical values in the Phase 5A report were redacted after confirming
+they no longer authenticate. Only `users.password`, `users.remember_token`,
+`users.updated_at` and `sessions` changed. Complete fingerprints changed as
+expected while the authentication-excluded fingerprints stayed identical. APP_KEY
+was not changed and remains a blocker. See
+`docs/phase-10a-2b-2-completion-report.md`.
+
 ## Carried-forward blockers
 
-- Credential rotation and demonstration-account handling (rotation includes session
-  and remember-token invalidation; distinct cookie names remain 10A.2D).
-- Encryption of permission-restricted plaintext backups and historical redaction
-  (including historical seed values in the Phase 5A report).
-- PostgreSQL application superuser and ownership risks.
-- Deployment Compose initialization-mount drift.
-- PostgreSQL live-role/init credential reconciliation.
+- APP_KEY rotation, after inspecting all framework encryption/cookie/signed-URL
+  dependencies; the exposed historical keys remain valid until then.
+- Encryption of permission-restricted plaintext backups; the redacted historical
+  value still exists in earlier Git commits.
+- PostgreSQL `pg_hba` `trust` rules (explicit production blocker): rotation is done
+  but enforced password authentication and password-authenticated rejection are
+  unverified until 10A.2C; also application superuser and ownership risks.
+- Deployment Compose initialization-mount drift and live-role/init reconciliation.
 - Distinct session cookies and final session configuration (10A.2D).
 - Older deployment source and its dependency advisories.
 - HTTPS, Secure cookies, HSTS and trusted proxies.
@@ -92,4 +104,4 @@ See `docs/phase-10a-2b-1-completion-report.md`.
 - Clean-install `public/build` ownership.
 - Final backup, restore and clean-install verification.
 
-Phase 10A.2B.1 awaits review and explicit checkpoint approval.
+Phase 10A.2B.2 awaits review and explicit checkpoint approval.

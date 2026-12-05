@@ -112,8 +112,8 @@ Preserved before any changes:
 
 ### Seed Password
 
-- **Development `.env`**: `CMMS_SEED_PASSWORD=[redacted]` (plain text, Git-ignored)
-- **Deployment `.env`**: `CMMS_SEED_PASSWORD=[redacted]` (plain text, Git-ignored)
+- **Development `.env`**: `CMMS_SEED_PASSWORD=[REDACTED — historical credential]` (plain text, Git-ignored)
+- **Deployment `.env`**: `CMMS_SEED_PASSWORD=[REDACTED — historical credential]` (plain text, Git-ignored)
 - **Status**: Entered `.env` file (Git-ignored), not hardcoded in tracked source code
 - **Config file**: `config/cmms.php` uses `env('CMMS_SEED_PASSWORD')` — no hardcoded secrets
 - **Action**: No password rotation needed; value preserved from original Phase 5 setup
@@ -241,7 +241,7 @@ curl -s -o /dev/null -w "%{http_code}" http://localhost:8081
 
 ## 8. Limitations and Known Issues
 
-1. **Deployment `.env` has `DB_PASSWORD=[redacted]`** — this is a placeholder value from the original .env.example. For production deployment, the database password should be changed and the PostgreSQL user password updated accordingly.
+1. **Deployment `.env` has `DB_PASSWORD=[REDACTED — historical credential]`** — this is a placeholder value from the original .env.example. For production deployment, the database password should be changed and the PostgreSQL user password updated accordingly.
 
 2. **Development environment requires `composer install` and `npm run build`** for full frontend functionality. The current setup has vendor assets bind-mounted from the host development directory.
 
