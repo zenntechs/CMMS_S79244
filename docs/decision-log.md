@@ -410,3 +410,13 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-110 | The custom 403 page uses the pre-paint theme bootstrap and semantic design tokens | Accepted | The server still returns HTTP 403; explanation, dashboard/sign-in destination and no-change statement are preserved. No protected content is shown. |
 | ADR-111 | Stock status exposes semantic `data-stock-status` values for row-scoped tests | Accepted | Values derive from the same strict comparison as the visible badge; the Phase 9A.4 test now asserts the searched item's state instead of a presentation CSS class. |
 | ADR-112 | Phase 9A.5 changes presentation and UI-test semantics only | Accepted | No route, controller, model, policy, middleware, migration, business rule, export contract, audit redaction or security header changed. |
+
+---
+
+## 27. Phase 10A.2A dependency remediation decisions (5 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-113 | Update `laravel/framework` to the lowest patched 13.x release, v13.44.1 | Accepted | Resolves `CVE-2026-142610` / `PKSA-7567-ypy7-f3yn` without a major upgrade, unrestricted update or supporting dependency change. |
+| ADR-114 | Keep the remediation restricted to the development lockfile | Accepted | `composer.json`, application source, security middleware, configuration, CSP, sessions and operational data were not changed. Deployment dependencies remain read-only until the approved release process. |
+| ADR-115 | Do not add a resource-exhaustion regression test | Accepted | The advisory concerns extreme numeric input; safely attacking the application would be destructive and the existing numeric validation contracts are already covered. Verification used the locked audit, platform check, full regression and minimal browser smoke. |

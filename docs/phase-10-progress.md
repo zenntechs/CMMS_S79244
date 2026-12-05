@@ -1,0 +1,77 @@
+# Phase 10 — Progress
+
+**Project:** Shipyard CMMS — MNA4003
+**Student ID:** S79244
+**Phase:** 10 — Environment security and release readiness
+**Approved parent checkpoint:** `bfce812c2ff2dc0c3f651bfeb498cf7a28a81b65`
+**Status:** Phase 10A.1 complete; Phase 10A.2A complete pending review. Phases
+10A.2B–10A.2D, 10B, 10C, 10D and 11 have not started.
+
+## Milestones
+
+- 10A.1 — Read-only environment security preflight and remediation planning — **complete**.
+- 10A.2A — Dependency security remediation in development — **complete (pending checkpoint)**.
+- 10A.2B — Secure backups, file permissions and credential rotation — **not started**.
+- 10A.2C — PostgreSQL least-privilege and configuration reconciliation — **not started**.
+- 10A.2D — Session isolation, CSP assessment and security closeout — **not started**.
+- 10B — Backup and restoration verification — **not started**.
+- 10C — Clean-install verification — **not started**.
+- 10D — Final acceptance and release preparation — **not started**.
+- 11 — Public HTTPS deployment — **not started**.
+
+## Phase 10A.1 sanitized findings
+
+- Development and deployment are separate Compose projects, networks, volumes,
+  databases and source mounts. PostgreSQL publishes no host port; both web ports
+  bind to `127.0.0.1`.
+- The development live database password equals the placeholder tracked in
+  `.env.example`. Deployment live credentials differ, but the running deployment
+  DB container was created from the development Compose file and its init variable
+  differs from the live role.
+- Current environment secrets are duplicated in recovery snapshots with `0644`
+  permissions; several database dumps are also `0644`.
+- The application PostgreSQL role is a superuser, database/table owner with
+  `CREATEDB`, `CREATEROLE` and `BYPASSRLS`.
+- Development and deployment share the session cookie name
+  `shipyard-cmms-session`; cookies are not port-scoped.
+- The deployment source is older, lacks the current security-header middleware and
+  has more dependency advisories. It remains read-only until the approved release
+  process.
+- CSP uses `unsafe-inline` for scripts and styles in development; the deployment
+  has no CSP header at all.
+- No real secret was found in Git history; only `.env.example` has ever been
+  tracked. The tracked DB placeholder nevertheless matches the development live
+  credential.
+- Operational fingerprints, migration count, synthetic audit record, `SP-001`
+  ledger value, append-only triggers and deployment working-tree state matched the
+  expected baseline.
+
+No credential value is recorded in this document.
+
+## Phase 10A.2A result
+
+The Laravel numeric-validation advisory `CVE-2026-142610` / `PKSA-7567-ypy7-f3yn`
+was confirmed against `laravel/framework` v13.43.0. A targeted update to v13.44.1
+resolved it with no other package changes. `composer.json`, application source,
+security middleware, configuration, sessions, CSP and operational data were not
+changed. Full regression remains **306 passed / 1425 assertions**.
+
+See `docs/phase-10a-2a-completion-report.md`.
+
+## Carried-forward blockers
+
+- Published development database credential.
+- Plaintext environment and recovery-snapshot exposure.
+- File-permission remediation.
+- Credential rotation and demonstration-account handling.
+- PostgreSQL application superuser and ownership risks.
+- Deployment Compose initialization-mount drift.
+- PostgreSQL live-role/init credential reconciliation.
+- Distinct session cookies and explicit session invalidation.
+- Older deployment source and its dependency advisories.
+- HTTPS, Secure cookies, HSTS and trusted proxies.
+- CSP hardening assessment.
+- Clean-install `public/build` ownership.
+- Final backup, restore and clean-install verification.
+
+Phase 10A.2A awaits review and explicit checkpoint approval.
