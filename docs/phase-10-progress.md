@@ -4,14 +4,16 @@
 **Student ID:** S79244
 **Phase:** 10 — Environment security and release readiness
 **Approved parent checkpoint:** `bfce812c2ff2dc0c3f651bfeb498cf7a28a81b65`
-**Status:** Phase 10A.1 complete; Phase 10A.2A complete pending review. Phases
-10A.2B–10A.2D, 10B, 10C, 10D and 11 have not started.
+**Status:** Phase 10A.1 and Phase 10A.2A complete. Phase 10A.2B.1 complete pending
+review. Phases 10A.2B.2, 10A.2C, 10A.2D, 10B, 10C, 10D and 11 have not started.
 
 ## Milestones
 
 - 10A.1 — Read-only environment security preflight and remediation planning — **complete**.
-- 10A.2A — Dependency security remediation in development — **complete (pending checkpoint)**.
-- 10A.2B — Secure backups, file permissions and credential rotation — **not started**.
+- 10A.2A — Dependency security remediation in development — **complete and accepted** (commit `3a0fdd6`).
+- 10A.2B — Secure backups, file permissions and credential rotation — **in progress**.
+  - 10A.2B.1 — Secure recovery preparation and file permissions — **complete (pending checkpoint)**.
+  - 10A.2B.2 — Credential rotation, account rehashing and snapshot redaction — **not started**.
 - 10A.2C — PostgreSQL least-privilege and configuration reconciliation — **not started**.
 - 10A.2D — Session isolation, CSP assessment and security closeout — **not started**.
 - 10B — Backup and restoration verification — **not started**.
@@ -58,20 +60,36 @@ changed. Full regression remains **306 passed / 1425 assertions**.
 
 See `docs/phase-10a-2a-completion-report.md`.
 
+## Phase 10A.2B.1 result
+
+Dependencies were cleanly reinstalled from the unchanged lockfile using trusted
+Ubuntu-packaged Composer 2.9.5; Laravel remained v13.44.1 and full regression stayed
+at **306 passed / 1425 assertions**. Custom-format `pg_dump` backups of both
+operational databases, role/ACL metadata and environment/Compose copies were stored
+in `recovery-snapshots/phase-10a-2b-20261205-143029/` at `0600` inside `0700`
+directories, checksummed, and independently restored into an isolated
+`postgres:18-alpine` container with exact fingerprint matches and zero restore
+errors. These restores prove database-level recovery, not cluster-level role recovery
+or full disaster recovery. File-permission remediation is **complete**, with one
+justified exception: live `.env` files are `0640` with group `www-data` because
+Apache workers must read them; all other confirmed sensitive files are owner-only.
+No credential, role, grant, APP_KEY or operational record changed.
+See `docs/phase-10a-2b-1-completion-report.md`.
+
 ## Carried-forward blockers
 
-- Published development database credential.
-- Plaintext environment and recovery-snapshot exposure.
-- File-permission remediation.
-- Credential rotation and demonstration-account handling.
+- Credential rotation and demonstration-account handling (rotation includes session
+  and remember-token invalidation; distinct cookie names remain 10A.2D).
+- Encryption of permission-restricted plaintext backups and historical redaction
+  (including historical seed values in the Phase 5A report).
 - PostgreSQL application superuser and ownership risks.
 - Deployment Compose initialization-mount drift.
 - PostgreSQL live-role/init credential reconciliation.
-- Distinct session cookies and explicit session invalidation.
+- Distinct session cookies and final session configuration (10A.2D).
 - Older deployment source and its dependency advisories.
 - HTTPS, Secure cookies, HSTS and trusted proxies.
 - CSP hardening assessment.
 - Clean-install `public/build` ownership.
 - Final backup, restore and clean-install verification.
 
-Phase 10A.2A awaits review and explicit checkpoint approval.
+Phase 10A.2B.1 awaits review and explicit checkpoint approval.

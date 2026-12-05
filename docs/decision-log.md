@@ -420,3 +420,16 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-113 | Update `laravel/framework` to the lowest patched 13.x release, v13.44.1 | Accepted | Resolves `CVE-2026-142610` / `PKSA-7567-ypy7-f3yn` without a major upgrade, unrestricted update or supporting dependency change. |
 | ADR-114 | Keep the remediation restricted to the development lockfile | Accepted | `composer.json`, application source, security middleware, configuration, CSP, sessions and operational data were not changed. Deployment dependencies remain read-only until the approved release process. |
 | ADR-115 | Do not add a resource-exhaustion regression test | Accepted | The advisory concerns extreme numeric input; safely attacking the application would be destructive and the existing numeric validation contracts are already covered. Verification used the locked audit, platform check, full regression and minimal browser smoke. |
+
+---
+
+## 28. Phase 10A.2B.1 recovery and permission decisions (5 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-116 | Reinstall dependencies from the unchanged lockfile with Ubuntu-packaged Composer 2.9.5 | Accepted | Removes uncertainty about the earlier unverified temporary PHAR. `composer.lock` was not modified; Laravel remained v13.44.1 and regression stayed 306 / 1425. |
+| ADR-117 | Use group `www-data` read (`0640`) on live `.env` files instead of `0600` | Accepted | File-permission remediation is complete with this single justified exception: Apache workers run as `www-data` and read `.env` per request, so `0600` would break the application. Owner remains the project user; group is narrowly scoped. |
+| ADR-118 | Keep recovery backups as restricted plaintext (`0600` in `0700`) until an approved encryption passphrase workflow exists | Accepted | Backups are permission-restricted plaintext, not encrypted; encryption is outstanding. Secret-bearing env/role checksums stay only in the restricted manifest. Encryption must be decryption-tested before any plaintext copy is removed. |
+| ADR-119 | Verify backups by restoring into an isolated `postgres:18-alpine` container with no network or volume | Accepted | Both dumps restored with zero errors and exact fingerprint matches, without touching operational databases or `cmms_test`. This proves database-level recovery only, not cluster-level role recovery or disaster-recovery certification. |
+| ADR-120 | Recommend, but do not perform, APP_KEY rotation in 10A.2B.2 | Accepted | Exposed copies match current keys. No encrypted casts/columns were identified, but that does not prove all encryption usage is absent; `Crypt`, signed URLs, queued payloads, cookies and dependencies must be inspected first. Rotation must be approved and paired with session invalidation. |
+| ADR-121 | Withdraw the earlier claim that no tracked historical report contained credentials | Accepted | The Phase 5A report contains literal historical seed passwords and a placeholder DB password; the seed values do not match current credentials. Redaction remains in Phase 10A.2B.2. |
