@@ -4,8 +4,10 @@
 **Student ID:** S79244
 **Phase:** 10 — Environment security and release readiness
 **Approved parent checkpoint:** `bfce812c2ff2dc0c3f651bfeb498cf7a28a81b65`
-**Status:** Phase 10A is functionally complete through 10A.2D, pending the final
-10A.2D Git checkpoint. Encrypted-backup execution is deferred to Phase 10B.
+**Status:** Phase 10A is complete, committed and pushed (`63edf3e`). Phase 10B is
+complete: the encrypted recovery package was verified, restored into isolated
+disposable PostgreSQL 18.7 resources, and all four operational fingerprints were
+preserved. Nine historical snapshots remain unencrypted pending user action.
 
 ## Milestones
 
@@ -17,8 +19,11 @@
 - 10A.2C — PostgreSQL least-privilege and configuration reconciliation — **complete**.
   - 10A.2C.2 — Least-privilege roles and authentication — **complete**.
   - 10A.2C.3 — Reproducible provisioning and deployment reconciliation — **complete and accepted** (commit `27ff789`).
-- 10A.2D — Session isolation, APP_KEY rotation, security closeout — **complete, pending checkpoint**.
-- 10B — Backup and restoration verification — **not started**.
+- 10A.2D — Session isolation, APP_KEY rotation, security closeout — **complete and accepted** (commit `63edf3e`).
+- 10B — Backup and restoration verification — **complete, pending checkpoint**.
+  - 10B.1 — Final recovery package and protected backup preparation — **complete**.
+  - 10B.2 — User-assisted GPG encryption — **complete and verified**.
+  - 10B.3 — Isolated restoration and verification — **complete**.
 - 10C — Clean-install verification — **not started**.
 - 10D — Final acceptance and release preparation — **not started**.
 - 11 — Public HTTPS deployment — **not started**.
@@ -179,15 +184,73 @@ See `docs/phase-10a-2d-completion-report.md` and
 
 ## Carried-forward blockers
 
-- Execute and verify the user-assisted GPG encrypted-backup workflow, then accept
-  removal of plaintext copies (Phase 10B).
+- Execute and verify the user-assisted GPG encrypted-backup workflow, restore it
+  into isolated disposable containers, then accept removal of plaintext copies
+  (Phase 10B.2/10B.3).
 - Final clean-install and acceptance tasks (Phase 10C/10D).
 - Production HTTPS, Secure cookies, trusted proxies, HSTS and CSP tightening
   (Phase 11).
 - Replace the older deployment source with the accepted development release and
   remediate its dependency advisories (Phase 11).
 - Decide the future of the pre-existing deployment `cmms_test` database under a
-  separately approved operational change.
+  separately approved operational change; it is preserved and contains no unique
+  application rows.
 
-Phase 10A.2D is complete and awaits Git checkpoint approval. No commit or push
-was made in either repository.
+## Phase 10B result
+
+A final recovery package was created outside Git with `0700` directories and
+`0600`/`0700` files. It contains custom-format dumps of both operational `cmms`
+databases and both preserved `cmms_test` databases, roles/memberships,
+ACL/constraint/index/sequence/trigger metadata, `pg_hba.conf`/`pg_ident.conf`,
+Compose files, protected runtime config, Git checkpoints, the deployment tracked
+diff and untracked archive, provisioning scripts, credentials, a manifest and
+`SHA256SUMS`. The deployment `cmms_test` database contains no unique rows and is
+preserved as schema/migration history.
+
+The user encrypted the final package privately with GPG AES256.CFB; the archive
+checksum, extracted-package checksums and `diff -qr` against the original all
+passed. Restoration used the extracted package, not the original plaintext copy.
+All four databases were restored into disposable `postgres:18-alpine` (18.7)
+containers with independent volumes, no host ports and no network. The `GRANTED
+BY cmms` grantor check was re-applied as `SET ROLE cmms` in scratch only; schema
+ownership and database ACLs were applied explicitly because `--no-owner` leaves
+them at defaults.
+
+Restored operational fingerprints are exact: development
+`6cec5f8dcd6e32c78ce73affb4651d3bbacdfa46fd85b5406c7b530f35d33e5c` /
+`a3f0ca8e59c5e988822dfbdf4c4c5a61f7938b1b8a4be81ccc15041a78e3c453`;
+deployment
+`4256a40dc27d1f5683e9160f38edc69a85b39cc50c783771a34de9d150f0678c` /
+`9b6fbe4d50ab7f30fbebf3535736b23b048a3e9dde44c72379fc4e7aa9917ebb`.
+Development restored 17 migrations, 0 stock rows, 6 audits, synthetic record 6
+once, `SP-001` 10.00, 5 triggers and 0 invalid constraints across 20 tables.
+Deployment restored 16 migrations, 5 audits, 0 synthetic, absent stock table,
+`SP-001` 10.00, 5 triggers and 0 invalid constraints across 19 tables. Both
+`cmms_test` databases matched their originals. Roles, memberships, settings,
+ownership, 143/132 object ACL entries, constraints, indexes, sequences and
+triggers all matched. `cmms_app` can connect to `cmms`, cannot connect to
+`cmms_test`, has no memberships and cannot create in `public`; administrative
+peer recovery works, with zero `trust` rules and zero parse errors.
+
+All scratch containers, volumes and decrypted extraction were removed; original
+plaintext and encrypted packages remain. Removal is not claimed as forensic
+erasure. Nine historical snapshots remain `0700` but **unencrypted**; the
+user-assisted encryption loop is documented in
+`docs/phase-10b-completion-report.md`. No commit or push was made.
+
+## Carried-forward blockers
+
+- Encrypt the nine historical recovery snapshots with the user-assisted GPG
+  procedure and explicitly approve any plaintext removal.
+- Final clean-install, application and acceptance tasks (Phase 10C/10D), distinct
+  from the completed database-recovery verification.
+- Production HTTPS, Secure cookies, trusted proxies, HSTS and CSP tightening
+  (Phase 11).
+- Replace the older deployment source with the accepted development release and
+  remediate its dependency advisories (Phase 11).
+- Decide the future of the pre-existing deployment `cmms_test` database under a
+  separately approved operational change; it is preserved and contains no unique
+  application rows.
+
+Phase 10B is complete and awaits Git checkpoint approval. No commit or push was
+made in either repository.

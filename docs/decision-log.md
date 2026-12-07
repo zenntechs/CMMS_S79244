@@ -491,3 +491,16 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-149 | Document but do not execute the GPG encrypted-backup workflow | Accepted, pending | Encryption requires the user’s private passphrase. The workflow uses GPG symmetric AES-256 with pinentry, decrypt/checksum verification and isolated restoration. Backup encryption is recorded as pending until the user executes and verifies it with Phase 10B. |
 | ADR-150 | Preserve the pre-existing deployment `cmms_test` database | Accepted | It remains owned by `cmms`; the restricted `cmms_app` role is denied access. Deletion or adoption requires separate operational approval. Fresh deployment initialization does not create test roles or databases. |
 | ADR-151 | Do not refactor CSP in this phase | Accepted | Existing headers are reasonable, but CSP still permits `script-src 'unsafe-inline'` and `style-src 'unsafe-inline'`. Tightening needs a dedicated nonce/hash change and belongs to Phase 11; no optional large refactor was performed. |
+
+---
+
+## 33. Phase 10B backup and recovery decisions (7 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-152 | Treat the user-assisted GPG AES-256 archive as the authoritative final recovery archive | Accepted and verified | The user encrypted the package privately; the encrypted archive checksum and extracted-package `SHA256SUMS` passed, and `diff -qr` confirmed the extracted package matched the original. Restoration used the extracted files, not the plaintext originals. |
+| ADR-153 | Restore into disposable PostgreSQL 18.7 containers with independent volumes, no network and no host ports | Accepted and completed | All four databases (`cmms` and `cmms_test` in both environments) were restored without touching operational containers, volumes or databases. Scratch containers and volumes were removed afterwards. |
+| ADR-154 | Re-apply `GRANTED BY cmms` memberships as `SET ROLE cmms` in scratch environments only | Accepted | The captured role script is correct for the operational cluster but the scratch `postgres` superuser lacks ADMIN on the target role. The workaround is confined to disposable containers; extracted files were not edited. |
+| ADR-155 | Apply explicit `public` schema ownership and database ACLs after `pg_restore --no-owner` | Accepted | `--no-owner` restores object ownership through `--role` but leaves the `public` schema owner and database-level ACLs at defaults. The captured schema ownership and database ACLs must be applied explicitly for a faithful recovery. This is documented in the Phase 10B procedure. |
+| ADR-156 | Accept the isolated database restore as Phase 10B evidence, not full application clean-install verification | Accepted | Restored fingerprints, counts, roles, ACLs, constraints, indexes, sequences, triggers and authentication matched. Application installation and HTTP behaviour remain Phase 10C. |
+| ADR-157 | Leave the nine historical recovery snapshots unencrypted pending user action | Accepted, pending | They remain `0700`/`0600` but are not encrypted. A user-assisted GPG loop is documented; encryption is not claimed until executed and verified. No historical artifact was deleted. |
