@@ -4,18 +4,20 @@
 **Student ID:** S79244
 **Phase:** 10 — Environment security and release readiness
 **Approved parent checkpoint:** `bfce812c2ff2dc0c3f651bfeb498cf7a28a81b65`
-**Status:** Phase 10A.1, 10A.2A and 10A.2B.1 complete. Phase 10A.2B.2 complete
-pending review. Phases 10A.2C, 10A.2D, 10B, 10C, 10D and 11 have not started.
+**Status:** Phase 10A is functionally complete through 10A.2D, pending the final
+10A.2D Git checkpoint. Encrypted-backup execution is deferred to Phase 10B.
 
 ## Milestones
 
 - 10A.1 — Read-only environment security preflight and remediation planning — **complete**.
 - 10A.2A — Dependency security remediation in development — **complete and accepted** (commit `3a0fdd6`).
-- 10A.2B — Secure backups, file permissions and credential rotation — **in progress**.
+- 10A.2B — Secure backups, file permissions and credential rotation — **complete**.
   - 10A.2B.1 — Secure recovery preparation and file permissions — **complete and accepted** (commit `6d2f86a`).
-  - 10A.2B.2 — Credential rotation, account rehashing and snapshot redaction — **complete (pending checkpoint)**.
-- 10A.2C — PostgreSQL least-privilege and configuration reconciliation — **not started**.
-- 10A.2D — Session isolation, CSP assessment and security closeout — **not started**.
+  - 10A.2B.2 — Credential rotation, account rehashing and snapshot redaction — **complete and accepted**.
+- 10A.2C — PostgreSQL least-privilege and configuration reconciliation — **complete**.
+  - 10A.2C.2 — Least-privilege roles and authentication — **complete**.
+  - 10A.2C.3 — Reproducible provisioning and deployment reconciliation — **complete and accepted** (commit `27ff789`).
+- 10A.2D — Session isolation, APP_KEY rotation, security closeout — **complete, pending checkpoint**.
 - 10B — Backup and restoration verification — **not started**.
 - 10C — Clean-install verification — **not started**.
 - 10D — Final acceptance and release preparation — **not started**.
@@ -146,20 +148,46 @@ healthy, both `/up` endpoints return 200, and the full suite passes **306 tests 
 1425 assertions** against `cmms_test` only. See
 `docs/phase-10a-2c-3-completion-report.md`.
 
+## Phase 10A.2D result
+
+APP_KEY dependency confirmation found no encrypted casts, `Crypt` usage, signed
+URLs or encrypted queued/session payloads, so independent `base64:` keys were
+generated for both environments and written only to protected runtime env files.
+`APP_PREVIOUS_KEYS` remains unset, previous keys are inactive, and only
+application containers were recreated. Session cookies are now
+`cmms_s79244_dev_session` and `cmms_s79244_session`, with `HttpOnly`,
+`SameSite=Lax`, host-only scope and `Secure` disabled for local HTTP.
+Session regeneration, logout invalidation, CSRF rejection, inactive-account
+denial, role restrictions and cross-environment isolation all passed.
+
+A second credential-exposure incident occurred during demonstration-password
+verification because Tinker echoed prepared source containing the ten demo
+passwords. Exactly those ten passwords were rotated with a reviewed file-fed
+script; old values are rejected 5/5 per environment, replacements match 5/5,
+sessions and remember tokens were invalidated, and account metadata and
+privileges were preserved. The protected demo-login files were updated in place.
+The complete fingerprints are now
+`6cec5f8dcd6e32c78ce73affb4651d3bbacdfa46fd85b5406c7b530f35d33e5c`
+(development) and
+`4256a40dc27d1f5683e9160f38edc69a85b39cc50c783771a34de9d150f0678c`
+(deployment); both authentication-excluded fingerprints remain exact. The suite
+passes **306 tests / 1425 assertions**, `composer audit --locked` and
+`npm audit --omit=dev` are clean, and all four containers and both `/up`
+endpoints are healthy. Encrypted-backup execution remains pending for Phase 10B.
+See `docs/phase-10a-2d-completion-report.md` and
+`docs/phase-10a-completion-report.md`.
+
 ## Carried-forward blockers
 
-- The pre-existing deployment `cmms_test` database owned by `cmms` (legacy init
-  drift) needs a separately approved removal or adoption decision.
-- APP_KEY rotation, after inspecting all framework encryption/cookie/signed-URL
-  dependencies; the exposed historical keys remain valid until then.
-- Encryption of permission-restricted plaintext backups; the redacted historical
-  value still exists in earlier Git commits.
-- Distinct session cookies and final session configuration (10A.2D).
-- Older deployment source and its dependency advisories.
-- HTTPS, Secure cookies, HSTS and trusted proxies.
-- CSP hardening assessment.
-- Clean-install `public/build` ownership.
-- Final backup, restore and clean-install verification.
+- Execute and verify the user-assisted GPG encrypted-backup workflow, then accept
+  removal of plaintext copies (Phase 10B).
+- Final clean-install and acceptance tasks (Phase 10C/10D).
+- Production HTTPS, Secure cookies, trusted proxies, HSTS and CSP tightening
+  (Phase 11).
+- Replace the older deployment source with the accepted development release and
+  remediate its dependency advisories (Phase 11).
+- Decide the future of the pre-existing deployment `cmms_test` database under a
+  separately approved operational change.
 
-Phase 10A.2C.3 is complete and awaits Git checkpoint approval. No commit or push
+Phase 10A.2D is complete and awaits Git checkpoint approval. No commit or push
 was made in either repository.
