@@ -87,16 +87,42 @@ expected while the authentication-excluded fingerprints stayed identical. APP_KE
 was not changed and remains a blocker. See
 `docs/phase-10a-2b-2-completion-report.md`.
 
+## Phase 10A.2C.2 result
+
+Development and deployment now connect as the unprivileged `cmms_app` role.
+Object ownership moved to `cmms_owner`; `cmms_migrator` is the only owner member;
+`cmms_app` has no memberships and cannot create, own, truncate or delegate
+objects. `pg_hba`/`pg_ident` use peer-mapped break-glass `cmms` for the `postgres`
+OS identity and SCRAM for everything else, with zero `trust` rules and zero parse
+errors in both environments. The deployment cutover used an approved, untracked
+`compose.override.yaml` and protected secret file, preserving tracked Compose,
+`HEAD`, the status hash and all ten working-tree entries. Only application
+containers were recreated.
+
+All four accepted fingerprints are exact, operational counts and triggers are
+preserved, the suite passes **306 tests / 1425 assertions** against `cmms_test`
+only, `composer audit --locked` and `npm audit` are clean, and both `/up`
+endpoints return 200. Two sensitive-output incidents exposed currently valid
+development demo passwords and five protected database runtime/migrator/test
+secrets. The authorised targeted rotation of exactly those ten credentials is
+complete: all previous values are rejected, all replacements verified, sessions
+and remember tokens for the five development demonstration accounts cleared, and
+the suite still passes **306 tests / 1425 assertions**. The development complete
+fingerprint is now
+`0b69ea03712fc521ac054b85559069dafd6f99b6900a6a5d2744c66bfbbcabcb`; both
+authentication-excluded fingerprints are unchanged. See
+`docs/phase-10a-2c-2-completion-report.md`.
+
 ## Carried-forward blockers
 
+- Replace the interim deployment `compose.override.yaml` and `.git/info/exclude`
+  entry with permanent Compose separation in 10A.2C.3.
+- Deployment database-container legacy environment and initialization-mount/label
+  reconciliation through an approved recreation without volume deletion.
 - APP_KEY rotation, after inspecting all framework encryption/cookie/signed-URL
   dependencies; the exposed historical keys remain valid until then.
 - Encryption of permission-restricted plaintext backups; the redacted historical
   value still exists in earlier Git commits.
-- PostgreSQL `pg_hba` `trust` rules (explicit production blocker): rotation is done
-  but enforced password authentication and password-authenticated rejection are
-  unverified until 10A.2C; also application superuser and ownership risks.
-- Deployment Compose initialization-mount drift and live-role/init reconciliation.
 - Distinct session cookies and final session configuration (10A.2D).
 - Older deployment source and its dependency advisories.
 - HTTPS, Secure cookies, HSTS and trusted proxies.
@@ -104,4 +130,5 @@ was not changed and remains a blocker. See
 - Clean-install `public/build` ownership.
 - Final backup, restore and clean-install verification.
 
-Phase 10A.2B.2 awaits review and explicit checkpoint approval.
+Phase 10A.2C.2 is complete, including the targeted credential remediation, and
+awaits final acceptance and Git checkpoint approval.
