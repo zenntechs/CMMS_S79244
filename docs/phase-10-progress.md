@@ -113,12 +113,43 @@ fingerprint is now
 authentication-excluded fingerprints are unchanged. See
 `docs/phase-10a-2c-2-completion-report.md`.
 
+## Phase 10A.2C.3 result
+
+The PostgreSQL least-privilege architecture is now persistent and reproducible.
+Canonical `docker/postgres` scripts and `pg_hba`/`pg_ident` templates in the
+development source create the owner, migrator, runtime and test roles, ownership,
+approved grants and authentication rules on an empty volume; existing-volume
+startup performs no password reset, ownership change, grant change, migration or
+seeding. Development Compose now declares `name: cmms_s79244-dev`, separates
+administrator/init credentials from `.env.app`, mounts only the canonical init
+script, and passes app/migrator/test secrets to the database only. Deployment
+`compose.yaml` was permanently updated with `name: cmms_s79244`, `.env.app`
+runtime separation, `POSTGRES_ADMIN_USER`/`POSTGRES_PASSWORD_FILE`, the correct
+deployment init mount and no test provisioning; the temporary
+`compose.override.yaml` and its `.git/info/exclude` line were removed after
+verification. Deployment `HEAD` remains
+`639af0647b3430c3c606f6941f37d3cbcba85600`; its status hash moved from
+`7003c1de…98a3` to
+`1c43370c8c49319ce47aeb70459888ef9fce52d82873f50a0b6a37ec226d5e18`, with
+the original ten working-tree entries preserved and four authorised additions.
+
+The deployment database container was recreated (`ab0f0b455a2f` →
+`7bbf69a56310`) against the exact existing volume `cmms_s79244_pgdata`; the
+development volume and container are unchanged. Fresh initialisation in
+disposable resources reproduced both development fingerprints exactly; the
+deployment dump restored in isolation with exact fingerprints and 24/24 owned
+objects. Both environments use `cmms_app`, deny root peer access, have zero
+`trust` rules and zero parse errors, and preserve role, membership, ownership
+and ACL state. All four accepted fingerprints match, operational counts,
+`SP-001`, triggers and constraints are preserved, all four containers are
+healthy, both `/up` endpoints return 200, and the full suite passes **306 tests /
+1425 assertions** against `cmms_test` only. See
+`docs/phase-10a-2c-3-completion-report.md`.
+
 ## Carried-forward blockers
 
-- Replace the interim deployment `compose.override.yaml` and `.git/info/exclude`
-  entry with permanent Compose separation in 10A.2C.3.
-- Deployment database-container legacy environment and initialization-mount/label
-  reconciliation through an approved recreation without volume deletion.
+- The pre-existing deployment `cmms_test` database owned by `cmms` (legacy init
+  drift) needs a separately approved removal or adoption decision.
 - APP_KEY rotation, after inspecting all framework encryption/cookie/signed-URL
   dependencies; the exposed historical keys remain valid until then.
 - Encryption of permission-restricted plaintext backups; the redacted historical
@@ -130,5 +161,5 @@ authentication-excluded fingerprints are unchanged. See
 - Clean-install `public/build` ownership.
 - Final backup, restore and clean-install verification.
 
-Phase 10A.2C.2 is complete, including the targeted credential remediation, and
-awaits final acceptance and Git checkpoint approval.
+Phase 10A.2C.3 is complete and awaits Git checkpoint approval. No commit or push
+was made in either repository.
