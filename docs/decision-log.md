@@ -531,3 +531,28 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-168 | Never rotate an existing APP_KEY; refuse malformed keys | Accepted | The generator preserves valid keys and rejects empty, malformed, undersized or inconsistent keys. Empty initialisation is limited to a newly created `.env` or `CMMS_ALLOW_APP_KEY_INIT=1`. |
 | ADR-169 | Build frontend assets in the multi-stage image, not a shared assets volume | Accepted | `node:22` with `npm ci` and `vite build` produces `public/build` inside the image; `.dockerignore` excludes stale host artifacts, `.env*` and `secrets/`. No source bind mount and no `public/build` volume, so rebuilding always serves current assets. |
 | ADR-170 | Provide a dedicated `test` Compose service for isolated execution | Accepted | The service uses `cmms_test` and `APP_ENV=testing` and retains the existing bootstrap/`TestCase` database safety gates. Full-suite execution in a fresh installation remains 10C.3. |
+
+---
+
+## 36. Phase 10C.2C fresh-install verification findings (9 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-171 | Record 10C.2C as FAILED on a blocking secret-readability defect | Accepted | File-backed Compose secrets preserve host uid/mode (`0600`), but `postgres:18-alpine` runs init scripts as uid 70, so `02-provision-roles.sh` cannot read them. The clone, network, volume and db container are preserved for review. |
+| ADR-172 | Do not apply an uncommitted workaround to force the installation through | Accepted | No committed source, image, operational credentials or database were changed. A successful run must use only committed installation resources. |
+| ADR-173 | Require a provisioning readiness check, not just server liveness | Accepted, pending fix | The `restart: unless-stopped` policy restarted PostgreSQL after the failed init and reported `healthy`, making `up -d --wait db` a false positive. A future fix must fail readiness unless roles and hardened HBA are present. |
+| ADR-174 | Prefer a root-run db entrypoint that stages secrets for the postgres user | Proposed | Compose ignores secret `uid`/`gid`/`mode`; a wrapper that copies mounted secrets to a postgres-owned directory, then execs the official entrypoint, is the minimal portable correction. Approval required before implementation. |
+
+---
+
+## 37. Phase 10C.2C-R1 corrective decisions (9 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-175 | Stage db secrets in a root-run wrapper, not via Compose secret uid/gid/mode | Accepted | Compose ignores those fields for file secrets. The wrapper copies mounted secrets (source `0600`) into a postgres-owned tmpfs dir at `0400`, deriving uid/gid from the image. Host files stay `0600`/`0700`. |
+| ADR-176 | Keep provisioning-script compatibility via `CMMS_INIT_SECRETS_DIR` | Accepted | `02-provision-roles.sh` reads `${CMMS_INIT_SECRETS_DIR:-/run/secrets}`, so operational environments without the variable are unaffected. |
+| ADR-177 | Replace `pg_isready`-only health with provisioning-aware readiness | Accepted | The check requires a completion marker plus live roles, memberships, non-superuser runtime, SCRAM and no trust/parse-error rules; it needs no application tables, so migrate can still run. |
+| ADR-178 | Write the completion marker only after all provisioning steps succeed | Accepted | Marker lives in `$PGDATA` (cluster-scoped), mode `0600`; a stale marker alone cannot pass because readiness also inspects the live cluster. |
+| ADR-179 | Fix the init-time HBA reload to use the Unix socket | Accepted | The init cluster does not listen on TCP; peer recovery via `admin_map` applies on the local socket. |
+| ADR-180 | Default the wrapper to `postgres` when no args are supplied | Accepted | Compose clears the image CMD when `entrypoint:` is set; the wrapper restores the official default server command. |
+| ADR-181 | No corrective change required for app/migrate/seed/test secret reading | Accepted | Those services run as root before dropping to `www-data`; the app-image probe confirmed root can read the `0600` secret while `www-data` cannot. Existing per-service secret scoping is preserved. |

@@ -4,9 +4,12 @@
 **Student ID:** S79244
 **Phase:** 10C — Clean-installation readiness and portable installation
 **Date:** 9 December 2026
-**Status:** 10C.1 accepted; 10C.2A accepted; 10C.2B implemented and statically
-verified. Actual fresh-clone installation and runtime database initialisation
-remain pending 10C.2C. No commit or push has been made.
+**Status:** 10C.1 accepted; 10C.2A accepted; 10C.2B accepted and checkpointed at
+`4673e47b5b5932e27c23a0439fe736364caf715c`. 10C.2C fresh-clone installation
+**FAILED** on a confirmed blocking secret-readability defect; the environment is
+preserved for review. 10C.2C-R1 corrective implementation is **PARTIAL — verified
+in an isolated PostgreSQL-only environment, not yet re-proven by a fresh clone**.
+10C.3 has not begun.
 
 ## Milestones
 
@@ -20,9 +23,14 @@ remain pending 10C.2C. No commit or push has been made.
   installation documentation — **implemented and statically verified**.
   See `docs/phase-10c-2b-completion-report.md`.
 - 10C.2C — Fresh Git clone and isolated installation from an approved
-  checkpoint — **pending**.
+  checkpoint — **FAILED (blocking defect); resources preserved for review**.
+  See `docs/phase-10c-2c-completion-report.md`.
+- 10C.2C-R1 — Correct PostgreSQL secret readability and provisioning readiness —
+  **PARTIAL: implementation verified in an isolated PostgreSQL-only fixture**;
+  fresh-clone retry still required. See
+  `docs/phase-10c-2c-r1-completion-report.md`.
 - 10C.3 — Application-level acceptance, full regression, evidence and cleanup —
-  **pending**.
+  **not started (blocked by a passing 10C.2C retry)**.
 
 ## 10C.2A result
 
@@ -82,6 +90,35 @@ installation now additionally requires
 `CMMS_ALLOW_LEGACY_SEED_PASSWORD=true`; this is a deliberate fail-closed change
 and is documented in the installation guide.
 
+## 10C.2C result — FAIL (blocking)
+
+A genuine fresh clone at commit `4673e47…` built successfully and PostgreSQL
+18.7 started from an empty volume, but `02-provision-roles.sh` could not read
+the file-backed secrets (`Permission denied`). The Compose restart policy
+restarted PostgreSQL, which then reported `healthy` without the required roles
+or hardened `pg_hba.conf`. Migrations, grants, seeding, application startup and
+tests were therefore not attempted. Both operational environments remained
+unchanged. The isolated clone and database resources are preserved. Proposed
+correction: a root-run `db` entrypoint that makes the mounted secrets readable
+by the postgres init user plus a provisioning health check. Details are in
+`docs/phase-10c-2c-completion-report.md`.
+
+## 10C.2C-R1 result — PARTIAL (correction verified, not yet re-proven)
+
+Root causes confirmed: host `0600` secrets owned by uid 1000 versus postgres uid
+70 at init, plus a `pg_isready`-only health check masking the failed init.
+Corrections: a root-run `db` wrapper stages secrets into a postgres-owned tmpfs
+directory (uid/gid read from the image), `02-provision-roles.sh` consumes
+`CMMS_INIT_SECRETS_DIR` and writes a completion marker, and a provisioning-aware
+health check verifies roles, memberships, non-superuser runtime, SCRAM and the
+absence of trust rules or HBA parse errors. Isolated `cmms10c2r1` proved
+successful init (exit 0), restart persistence and no credential regeneration;
+`cmms10c2r1fail` proved a controlled provisioning failure fails closed with no
+marker. App/migrate/seed/test secret scoping was checked via the built image and
+static inspection. Operational fingerprints were exact. Both fixtures were
+removed; the failed `cmms10c2` environment is preserved. No commit or push.
+Details are in `docs/phase-10c-2c-r1-completion-report.md`.
+
 ## Verification performed
 
 - Shell syntax, PHP syntax and Pint; Compose configuration parsed from a
@@ -97,15 +134,19 @@ and is documented in the installation guide.
 
 ## Remaining limitations
 
-- No disposable stack was created, so PostgreSQL initialisation, role creation,
-  container secret readability and focused database tests are not yet executed.
-- A successful fresh-clone installation is **not** claimed until 10C.2C/10C.3.
-- The full regression suite and TC19 are not claimed.
+- The 10C.2C isolated stack was created but PostgreSQL role provisioning
+  failed, so migrations, grants, seeding, application startup and focused/full
+  tests are unexecuted. The failed resources are preserved for review.
+- 10C.2C-R1 corrected secret staging and provisioning readiness and proved them
+  in an isolated PostgreSQL-only fixture; however this is not a clean-install
+  proof and a fresh-clone retry from a committed checkpoint is still required.
+- A successful fresh-clone installation and TC19 are **not** claimed.
 - Frontend visual acceptance of the baked assets is pending 10C.3.
 
 ## Carried-forward items
 
-- 10C.2C and 10C.3 as above.
+- Commit the 10C.2C-R1 corrective checkpoint, then retry 10C.2C from a fresh
+  clone and new empty volume, then 10C.3.
 - Historical Snapshot encryption and off-device backup storage (housekeeping).
 - Phase 11 HTTPS/Secure cookies/HSTS/proxy, CSP tightening and deployment
   release alignment.

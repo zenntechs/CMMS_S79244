@@ -4,12 +4,13 @@ set -eu
 
 : "${POSTGRES_DB:?POSTGRES_DB is required}"
 CONFIG_DIR="${CMMS_POSTGRES_CONFIG_DIR:-/opt/cmms-postgres/config}"
+SECRETS_DIR="${CMMS_INIT_SECRETS_DIR:-/run/secrets}"
 PGDATA="${PGDATA:-/var/lib/postgresql/data}"
 TEST_DB="${POSTGRES_TEST_DB:-cmms_test}"
 PROVISION_TEST_DB="${CMMS_PROVISION_TEST_DB:-false}"
 
-CMMS_APP_PASSWORD="$(cat /run/secrets/cmms_app_password)"
-CMMS_MIGRATOR_PASSWORD="$(cat /run/secrets/cmms_migrator_password)"
+CMMS_APP_PASSWORD="$(cat "$SECRETS_DIR/cmms_app_password")"
+CMMS_MIGRATOR_PASSWORD="$(cat "$SECRETS_DIR/cmms_migrator_password")"
 export CMMS_APP_PASSWORD CMMS_MIGRATOR_PASSWORD
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'EOSQL'
@@ -46,7 +47,7 @@ GRANT USAGE ON SCHEMA public TO cmms_app, cmms_migrator;
 EOSQL
 
 if [ "$PROVISION_TEST_DB" = "true" ]; then
-    CMMS_TEST_PASSWORD="$(cat /run/secrets/cmms_test_password)"
+    CMMS_TEST_PASSWORD="$(cat "$SECRETS_DIR/cmms_test_password")"
     export CMMS_TEST_PASSWORD
     psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<EOSQL
 \getenv test_pw CMMS_TEST_PASSWORD
@@ -84,5 +85,13 @@ fi
 
 install -m 0600 -o postgres -g postgres "$CONFIG_DIR/pg_hba.conf" "$PGDATA/pg_hba.conf"
 install -m 0600 -o postgres -g postgres "$CONFIG_DIR/pg_ident.conf" "$PGDATA/pg_ident.conf"
-PGPASSWORD="$(cat /run/secrets/postgres_admin_password)" \
-    psql -v ON_ERROR_STOP=1 -h 127.0.0.1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c 'SELECT pg_reload_conf();'
+# The temporary init server listens only on the Unix socket, so reload through
+# the local socket (peer authentication via admin_map) rather than TCP.
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c 'SELECT pg_reload_conf();'
+
+# Completion marker: written only after roles, test provisioning (when
+# enabled), hardened HBA installation and reload all succeeded. The readiness
+# check additionally inspects the live cluster, so the marker alone is never
+# sufficient. It lives in PGDATA so it is scoped to this cluster.
+printf 'cmms-provisioning-v1\n' > "$PGDATA/.cmms-provisioned"
+chmod 0600 "$PGDATA/.cmms-provisioned"

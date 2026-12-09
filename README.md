@@ -48,30 +48,36 @@ git clone https://github.com/zenntechs/CMMS_S79244.git
 cd CMMS_S79244
 ```
 
-## 2. Configure a unique project and port
+## 2. Generate credentials, then configure the project and port
 
-`scripts/install/generate-credentials.sh` creates `.env` from `.env.example`.
-Edit the non-secret values for this installation:
-
-```sh
-COMPOSE_PROJECT_NAME=cmms-yourname
-APP_PORT=8082
-APP_URL=http://localhost:8082
-```
-
-Or pass `-p cmms-yourname` on every Compose command. Choose a free loopback port;
-PostgreSQL is never published to the host.
-
-## 3. Generate protected credentials
+Run the credential generator first; it creates `.env` from `.env.example`:
 
 ```sh
 scripts/install/generate-credentials.sh
 ```
 
-This creates a Git-ignored `secrets/` directory (`0700`, files `0600`) with
-independent values for the PostgreSQL administrator, runtime, migration and test
-identities, one password per demo account, and the Laravel `APP_KEY`. It never
-prints a secret, keeps valid existing values, and refuses malformed/partial
+Then edit the non-secret installation values in `.env`:
+
+```sh
+COMPOSE_PROJECT_NAME=cmms-yourname
+APP_PORT=8082
+APP_URL=http://localhost:8082
+APP_DEBUG=false
+SESSION_COOKIE=cmms_yourname_session
+```
+
+`APP_DEBUG=false` is required for a normal installation. A unique
+`SESSION_COOKIE` prevents two local installations (which share a hostname but
+differ by port) from reusing each other's browser session. Or pass
+`-p cmms-yourname` on every Compose command. Choose a free loopback port;
+PostgreSQL is never published to the host.
+
+## 3. Credential details
+
+The generator creates a Git-ignored `secrets/` directory (`0700`, files `0600`)
+with independent values for the PostgreSQL administrator, runtime, migration and
+test identities, one password per demo account, and the Laravel `APP_KEY`. It
+never prints a secret, keeps valid existing values, and refuses malformed/partial
 state. See `scripts/install/README.md`.
 
 Retrieve demo logins privately (do not paste into logs or tickets):
@@ -100,6 +106,23 @@ automatically waits only for database health, not for migrations or grants, so
 do not run the final `up -d app` until the earlier steps succeed. Operations run
 under separate least-privilege identities (`cmms_migrator` for
 migrations/seeding, `cmms_app` for runtime, `cmms_test` for tests).
+
+The database health check is provisioning-aware: it verifies the completion
+marker, required roles/memberships, non-superuser runtime, and hardened HBA
+(no trust rules or parse errors), not just `pg_isready`. If initialisation was
+interrupted, `up -d --wait db` fails instead of reporting a false healthy state.
+
+To recover from an interrupted initialisation safely, confirm the project name
+first, then remove and recreate **only that project's** container and volume:
+
+```sh
+docker compose -p "$PROJECT" down
+docker volume rm "${PROJECT}_pgdata"   # check the exact name with docker volume ls
+docker compose -p "$PROJECT" up -d --wait db
+```
+
+Never run this against an operational project. Do not use `down -v` on a
+project you have not explicitly confirmed.
 
 ## 5. Open the application
 
@@ -170,6 +193,11 @@ docker compose -p "$PROJECT" logs -f app      # logs
 - **`/up` not responding:** check `docker compose -p "$PROJECT" ps` and
   `docker compose -p "$PROJECT" logs app db`. Ensure DB is healthy and migrations
   ran.
+- **Database reports unhealthy after `up -d --wait db`:** provisioning did not
+  complete (for example a missing/unreadable secret). Inspect
+  `docker compose -p "$PROJECT" logs db`, fix the cause, then remove only the
+  confirmed project's `pgdata` volume as shown in section 4. A failed
+  initialisation is intentionally never reported healthy.
 - **`permission denied for database`:** the runtime identity must be `cmms_app`;
   tests use `cmms_test`. Do not point the runtime at the administrator.
 - **Seeding fails about credentials:** confirm `secrets/demo-credentials.txt`

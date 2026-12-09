@@ -83,6 +83,7 @@ services:
   db:
     image: postgres:18-alpine
     restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/cmms-postgres/config/db-entrypoint.sh"]
     environment:
       POSTGRES_DB: ${DB_DATABASE:-cmms}
       POSTGRES_USER: ${POSTGRES_ADMIN_USER:-cmms}
@@ -90,20 +91,25 @@ services:
       POSTGRES_TEST_DB: ${DB_TEST_DATABASE:-cmms_test}
       CMMS_PROVISION_TEST_DB: "true"
       CMMS_POSTGRES_CONFIG_DIR: /opt/cmms-postgres/config
+      CMMS_SECRETS_SOURCE_DIR: /run/secrets
+      CMMS_INIT_SECRETS_DIR: /run/cmms-secrets
     volumes:
       - pgdata:/var/lib/postgresql
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
       - ./docker/postgres/config:/opt/cmms-postgres/config:ro
+    tmpfs:
+      - /run/cmms-secrets:mode=0700
     secrets:
       - postgres_admin_password
       - cmms_app_password
       - cmms_migrator_password
       - cmms_test_password
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_ADMIN_USER:-cmms} -d ${DB_DATABASE:-cmms}"]
+      test: ["CMD-SHELL", "/bin/sh /opt/cmms-postgres/config/db-readiness.sh"]
       interval: 5s
-      timeout: 3s
+      timeout: 5s
       retries: 12
+      start_period: 30s
 
 volumes:
   pgdata:

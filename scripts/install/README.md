@@ -54,10 +54,15 @@ Edit `.env` (created from `.env.example`):
 COMPOSE_PROJECT_NAME=cmms-example
 APP_PORT=8082
 APP_URL=http://localhost:8082
+APP_DEBUG=false
+SESSION_COOKIE=cmms_example_session
 ```
 
-Or pass `-p <name>` on every command. No container names are fixed, so parallel
-installations do not collide. PostgreSQL is never published.
+Use `APP_DEBUG=false` for a normal installation. Give each local installation a
+unique `SESSION_COOKIE`: browsers share cookies across ports on the same host, so
+reusing a name could reuse an operational session. Or pass `-p <name>` on every
+command. No container names are fixed, so parallel installations do not collide.
+PostgreSQL is never published.
 
 ## 3. Build and initialise
 
@@ -78,6 +83,25 @@ documented and operator-enforced. Compose automatically waits only for database
 health, not for migration or grant completion, so do not start `app` until the
 previous steps succeed. The `migrate`, `seed` and `test` services are one-off
 (`profile: ops`) and receive only their own secrets.
+
+Database health is provisioning-aware. The `db` service stages mounted secrets
+into a postgres-owned tmpfs directory for the init scripts, then uses a readiness
+check that verifies the completion marker, required roles/memberships,
+non-superuser runtime and hardened HBA (no trust rules or parse errors). A failed
+or interrupted initialisation therefore fails `up -d --wait db` instead of
+looking healthy after a restart.
+
+Recover by removing only the confirmed project's container and data volume:
+
+```sh
+docker compose -p "$PROJECT" down
+docker volume ls | grep "${PROJECT}_pgdata"   # confirm exact name/project first
+docker volume rm "${PROJECT}_pgdata"
+docker compose -p "$PROJECT" up -d --wait db
+```
+
+Never target an operational project and never run `down -v` without confirming
+the project identity.
 
 ## 4. Verify
 
