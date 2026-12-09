@@ -50,6 +50,10 @@ yarn-error.log*
 /database/*.sqlite-shm
 /database/*.sqlite-wal
 
+# --- Installation secrets (generated locally; never commit) ---
+/secrets/*
+!/secrets/.gitignore
+
 # --- Editors / OS ---
 .DS_Store
 Thumbs.db

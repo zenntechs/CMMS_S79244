@@ -4,6 +4,18 @@ set -euo pipefail
 
 cd /var/www/html
 
+# Resolve the database password from a Docker secret file when configured, so a
+# runtime or migration credential never appears in .env, Compose config or the
+# process argument list. Fail closed if the file is named but unreadable.
+if [ -n "${DB_PASSWORD_FILE:-}" ]; then
+    if [ ! -r "${DB_PASSWORD_FILE}" ]; then
+        echo "DB_PASSWORD_FILE is set but unreadable: ${DB_PASSWORD_FILE}" >&2
+        exit 1
+    fi
+    DB_PASSWORD="$(cat "${DB_PASSWORD_FILE}")"
+    export DB_PASSWORD
+fi
+
 wait_for_postgres() {
     if [ "${DB_CONNECTION:-}" != "pgsql" ]; then
         return 0

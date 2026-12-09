@@ -504,3 +504,30 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-155 | Apply explicit `public` schema ownership and database ACLs after `pg_restore --no-owner` | Accepted | `--no-owner` restores object ownership through `--role` but leaves the `public` schema owner and database-level ACLs at defaults. The captured schema ownership and database ACLs must be applied explicitly for a faithful recovery. This is documented in the Phase 10B procedure. |
 | ADR-156 | Accept the isolated database restore as Phase 10B evidence, not full application clean-install verification | Accepted | Restored fingerprints, counts, roles, ACLs, constraints, indexes, sequences, triggers and authentication matched. Application installation and HTTP behaviour remain Phase 10C. |
 | ADR-157 | Leave the nine historical recovery snapshots unencrypted pending user action | Accepted, pending | They remain `0700`/`0600` but are not encrypted. A user-assisted GPG loop is documented; encryption is not claimed until executed and verified. No historical artifact was deleted. |
+
+---
+
+## 34. Phase 10C.2A portable installation decisions (9 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-158 | Make the tracked `compose.yaml` the portable installation definition using Docker secrets | Accepted | `POSTGRES_PASSWORD_FILE`, per-service `secrets:`, a read-only PostgreSQL config mount, `CMMS_PROVISION_TEST_DB=true` and relative paths replace the external-compose dependency. The canonical provisioning scripts are reused unchanged. |
+| ADR-159 | Keep runtime and migration database passwords in Docker secret files, not `.env` | Accepted | `docker/entrypoint.sh` resolves `DB_PASSWORD_FILE` and fails closed if unreadable. Runtime uses `cmms_app`; migrations override to `cmms_migrator`. Administrator and test passwords never enter the application environment. |
+| ADR-160 | Generate credentials with the required `postgres:18-alpine` image | Accepted | Avoids host PHP/Node/OpenSSL. Generates administrator, runtime, migration, test and per-account demo passwords plus `APP_KEY`; preserves existing values, refuses empty files, prints no secrets. |
+| ADR-161 | Do not use fixed Compose project or container names | Accepted | Installations are scoped with `-p`/`COMPOSE_PROJECT_NAME`; networks and volumes are project-scoped; PostgreSQL publishes no port; the app binds loopback only. |
+| ADR-162 | Retain the legacy `CMMS_SEED_PASSWORD` fallback until 10C.2B | Accepted, superseded by ADR-167 | Per-account seeding via `CMMS_DEMO_PASSWORDS_FILE` is implemented. Existing runtime behaviour is unchanged; re-seeding now requires the explicit opt-in in ADR-167. No existing password or seed record is changed. |
+| ADR-163 | Classify 10C.2A as statically verified, not runtime-proven | Accepted | Shell/Compose/credential validations pass in synthetic fixtures, but PostgreSQL initialisation and container secret readability are deferred to the disposable stack in 10C.2C. A successful clean installation is not claimed yet. |
+
+---
+
+## 35. Phase 10C.2B installation packaging decisions (9 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-164 | Long-running `app` receives only the runtime database secret | Accepted | Migration, test, administrator and demo credentials are not mounted into the normal application service. Secret scoping is verified statically; container-level verification is 10C.2C. |
+| ADR-165 | Run migrations, seeding and tests as scoped one-off `ops`-profile services | Accepted | `migrate` uses `cmms_migrator`; `seed` uses `cmms_migrator` plus demo credentials and disables the legacy fallback; `test` uses `cmms_test` with `APP_ENV=testing`. No long-running privileged containers. |
+| ADR-166 | Store per-account demo passwords as plaintext in a protected Docker secret file | Accepted | `CMMS_DEMO_PASSWORDS_FILE` holds `email<TAB>password`; `UserSeeder` validates the complete set, hashes with `Hash::make`, and never re-hashes pre-hashed values. The file is Git-ignored and `0600`. |
+| ADR-167 | Require explicit opt-in for the legacy shared seed password | Accepted | `CMMS_ALLOW_LEGACY_SEED_PASSWORD=true` is required for `CMMS_SEED_PASSWORD`; a fresh installation never silently falls back to a shared password. Existing runtimes are unaffected, but re-seeding an existing installation requires this flag; compatibility is an explicit opt-in, not an implicit fallback. |
+| ADR-168 | Never rotate an existing APP_KEY; refuse malformed keys | Accepted | The generator preserves valid keys and rejects empty, malformed, undersized or inconsistent keys. Empty initialisation is limited to a newly created `.env` or `CMMS_ALLOW_APP_KEY_INIT=1`. |
+| ADR-169 | Build frontend assets in the multi-stage image, not a shared assets volume | Accepted | `node:22` with `npm ci` and `vite build` produces `public/build` inside the image; `.dockerignore` excludes stale host artifacts, `.env*` and `secrets/`. No source bind mount and no `public/build` volume, so rebuilding always serves current assets. |
+| ADR-170 | Provide a dedicated `test` Compose service for isolated execution | Accepted | The service uses `cmms_test` and `APP_ENV=testing` and retains the existing bootstrap/`TestCase` database safety gates. Full-suite execution in a fresh installation remains 10C.3. |
