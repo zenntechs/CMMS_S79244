@@ -556,3 +556,42 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-179 | Fix the init-time HBA reload to use the Unix socket | Accepted | The init cluster does not listen on TCP; peer recovery via `admin_map` applies on the local socket. |
 | ADR-180 | Default the wrapper to `postgres` when no args are supplied | Accepted | Compose clears the image CMD when `entrypoint:` is set; the wrapper restores the official default server command. |
 | ADR-181 | No corrective change required for app/migrate/seed/test secret reading | Accepted | Those services run as root before dropping to `www-data`; the app-image probe confirmed root can read the `0600` secret while `www-data` cannot. Existing per-service secret scoping is preserved. |
+
+---
+
+## 38. Phase 10C.2C retry decisions (9 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-182 | Accept the second fresh-clone installation as installation acceptance | Accepted | Genuine clone of `ae9d996…` provisioned, migrated, seeded and started; `/up`, `/login` and assets pass. Full TC19 remains pending. |
+| ADR-183 | Keep the `cmms10c2retry` environment running | Accepted | Preserved for Phase 10C.3 regression, browser and evidence work. |
+| ADR-184 | Retain the original failed `cmms10c2` environment stopped | Accepted | Not restarted, modified or reused; retained as evidence. |
+| ADR-185 | Treat `pg_isready` peer-auth log lines as benign noise | Accepted | `pg_isready` probes the socket as root and logs a peer failure without authenticating; readiness uses `gosu postgres psql` and the health check reports `provisioning ready`. |
+| ADR-186 | Leave the 306/1425 regression baseline for 10C.3 | Accepted | Not rerun; it does not by itself validate the new packaging. |
+
+---
+
+## 39. Phase 10C.3A regression decisions (10 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-187 | Record 10C.3A as FAIL despite focused tests passing | Accepted | Full suite: 1 failed, 291 warnings, 23 passed, 1447 assertions. Focused UserSeeder passed. |
+| ADR-188 | Do not patch tests or source during 10C.3A | Accepted | The phase stopped at the failing full run; remediation is deferred to 10C.3B for review. |
+| ADR-189 | Classify the missing-`.env` Dotenv output as test-service warning noise | Accepted | Every app-booting test warns via `tests/TestCase.php:38`; not a functional failure, but it prevents clean pass reporting. |
+| ADR-190 | Treat the work-order constraint failure as an order-dependent fixture defect | Accepted | `MaintenancePlan::firstOrFail()` can choose a plan the seeder gave an active work order; the test and class pass in isolation. Not an application regression. |
+| ADR-191 | Preserve the `cmms_test` database and retry environment | Accepted | Test one-off containers were removed; normal `cmms` fingerprints and all operational environments are unchanged. |
+
+---
+
+## 40. Phase 10C.3A-R1 remediation decisions (10 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-192 | Add a tracked test-only `.env.testing` containing only `APP_ENV=testing` | Accepted | Laravel looks for the `APP_ENV`-specific file; this removes the missing-`.env` warning without suppressing warnings or loading operational credentials. |
+| ADR-193 | Keep `.env.testing` free of credentials and allow it through `.gitignore`/`.dockerignore` | Accepted | Runtime values remain supplied by PHPUnit and the test service; Dotenv is immutable. No operational `.env` is copied or baked. |
+| ADR-194 | Use a factory-created maintenance plan in the spare-movement report test | Accepted | The test no longer depends on arbitrary seed row order and cannot collide with a seeded active work order; assertions and the unique index are unchanged. |
+| ADR-195 | Verify in a disposable `cmms10c3r1` project rather than any operational or retry database | Accepted | Independent synthetic credentials, no host ports, no operational mounts; normal `cmms` was never migrated. |
+| ADR-196 | Accept three random-order class runs as the order-dependence verification | Accepted | Twelve tests / 102 assertions passed under seeds 101, 202 and 303, in addition to the focused method and full-class runs. |
+| ADR-197 | Do not rerun the full regression suite in 10C.3A-R1 | Accepted | Explicitly outside this corrective scope; the full suite is required after review before TC19. |
+| ADR-198 | Use the 12-table accepted operational fingerprint set | Accepted | The deployment database has no `stock_movement_requests`; the expected development/deployment hashes match this common operational set. Retry fingerprints continue to include its stock table. |
+| ADR-199 | Remove only the `cmms10c3r1` verification resources | Accepted | Containers, network, volumes and image removed after label verification; both installation environments and operational resources preserved. |

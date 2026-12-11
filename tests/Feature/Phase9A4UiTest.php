@@ -152,8 +152,9 @@ class Phase9A4UiTest extends TestCase
     {
         $item = SpareItem::factory()->create(['code' => 'TST-MOVE']);
         $actor = $this->chief();
+        $plan = MaintenancePlan::factory()->create();
         $workOrder = WorkOrder::factory()->create([
-            'plan_id' => MaintenancePlan::firstOrFail()->id,
+            'plan_id' => $plan->id,
             'assigned_to' => $this->technician()->id,
             'created_by' => $actor->id,
         ]);
