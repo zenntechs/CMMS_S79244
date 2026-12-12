@@ -595,3 +595,64 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-197 | Do not rerun the full regression suite in 10C.3A-R1 | Accepted | Explicitly outside this corrective scope; the full suite is required after review before TC19. |
 | ADR-198 | Use the 12-table accepted operational fingerprint set | Accepted | The deployment database has no `stock_movement_requests`; the expected development/deployment hashes match this common operational set. Retry fingerprints continue to include its stock table. |
 | ADR-199 | Remove only the `cmms10c3r1` verification resources | Accepted | Containers, network, volumes and image removed after label verification; both installation environments and operational resources preserved. |
+
+---
+
+## 41. Phase 10C.3A corrected full-regression decisions (11 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-200 | Test the exact corrected revision `f2ea20bdd9937992bf94e495fb03bfcd485475e2` from a genuine GitHub clone | Accepted | Disposable `cmms10c3verify` clone; tracked tree clean; no operational configuration copied. |
+| ADR-201 | Start only `db` and one-off `test` services; never start `app` | Accepted | No host port published by db or test; app port exists only in configuration. |
+| ADR-202 | Accept 315 tests / 1454 assertions for the corrected complete suite | Accepted | Zero failures, errors, warnings, skips; exit 0 in 117.10 s. The count was not forced to match the failed run. |
+| ADR-203 | Require a second complete run with fixed random order seed 424242 | Accepted | Also 315 / 1454, zero failures/errors/warnings, exit 0 in 108.57 s; strengthens the order-dependence verification. |
+| ADR-204 | Preserve the disposable normal `cmms` database at zero application tables | Accepted | Initial and final fingerprint both `a2e4822a98337283e39f7b60acf85ec9`; only `cmms_test` was exercised. |
+| ADR-205 | Remove only `cmms10c3verify` resources after evidence and secret scan | Accepted | Exact project labels verified; previous installations and operational resources preserved. |
+
+---
+
+## 42. Phase 10C.3B browser/workflow decisions (11 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-206 | Align the retry clone to `f2ea20b…` and rebuild only the app container | Accepted | Fast-forward from `ae9d996…`; database container, volume, credentials, `APP_KEY` and configuration preserved. Pre/post-realignment fingerprints matched. |
+| ADR-207 | Use the protected demo-credentials file through an in-browser `file://` load | Accepted | Values stayed in memory and were never printed, logged, screenshotted or committed. |
+| ADR-208 | Accept plan creation but classify activation/deactivation as a blocking defect | Accepted | Both routes return HTTP 500 from `PlanActivationController` closures capturing undefined `$request`; transactions roll back and no audit event is written. |
+| ADR-209 | Do not patch application code during 10C.3B | Accepted | This phase records browser acceptance findings only; remediation requires a separate reviewed change and regression coverage. |
+| ADR-210 | Reuse the accepted 315/1454 regression evidence without rerunning | Accepted | No source changed after `f2ea20b…`; the uncovered activation/deactivation route is documented rather than masked by a rerun. |
+| ADR-211 | Treat the 28 intentional RBAC 403s as expected browser console entries | Accepted | Negative server-side role probes are part of acceptance; only the two plan-scheduling 500s are unexpected. |
+| ADR-212 | Report Composer advisories without upgrading dependencies | Accepted | 19 advisories (16 medium, 3 low, none high/critical) affect four packages; `npm audit --omit=dev` reports zero. No dependency changed. |
+| ADR-213 | Document retry database mutations instead of restoring them | Accepted | Browser workflows legitimately changed plans, work orders, readings, stock and audits; the retry environment is isolated and disposable. |
+| ADR-214 | Do not recommend TC19 | Accepted | Build, migrate, seed, login, RBAC and most workflows pass, but plan activation/deactivation fails the core workflow and browser-error criteria. |
+| ADR-215 | Preserve all environments and stop before cleanup or Phase 10D | Accepted | Operational fingerprints, deployment HEAD/status/entries, failed install and zero-residual checks were exact; no commit or push was performed. |
+
+---
+
+## 43. Phase 10C.3B-R1 credential containment decisions (11 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-216 | Classify the transcript line as an isolated demo password | Accepted | File-fed exact comparison matched one `cmms10c2retry` demo password; it matched no database secret, `APP_KEY`, user hash, remember token, session token or operational credential. |
+| ADR-217 | Rotate all five isolated demo passwords | Accepted | Only one value was confirmed exposed, but the credential file had been navigated by Playwright; rotating the whole set removes ambiguity. Operational credentials were not involved and were not rotated. |
+| ADR-218 | Use a reviewed file-fed rotation script | Accepted | `openssl rand -hex 32`, PHP bcrypt cost 12, stdin-fed SQL, atomic file replacement at mode `600`, no Tinker, no printed values. Temporary secret files removed. |
+| ADR-219 | Invalidate all isolated sessions and remember tokens | Accepted | `DELETE FROM sessions` and `remember_token = NULL`; re-verification sessions were deleted afterwards. |
+| ADR-220 | Rotate only demo account passwords | Accepted | No database-password or `APP_KEY` exposure was found; those values remain unchanged. |
+| ADR-221 | Preserve all browser workflow data | Accepted | Auth-excluded fingerprint unchanged; plans, work orders, stock, readings, audits and events unchanged. Only `password`/`updated_at` and session rows changed. |
+| ADR-222 | Do not claim forensic erasure | Accepted | The old invalid password remains in historical transcript and shell-capture storage. `.playwright-mcp` and `retry-login.html` were deleted earlier and cannot be inspected. |
+| ADR-223 | Adopt credential-safe Playwright authentication | Accepted | Node `fs` read, in-memory values, localhost-only navigation, no secret-file URLs, no traces/video, sanitised output, contexts closed. |
+| ADR-224 | Defer controller fix and dependency upgrade | Accepted | R1 only investigates finding 3; findings 1 and 2 are documented for separately approved stages. |
+| ADR-225 | Correct the 10C.3B scan and coverage wording | Accepted | Added a clarification section to the original report without altering its findings. |
+| ADR-226 | Preserve all environments and stop before R2 | Accepted | Operational fingerprints, IDs, deployment state, failed install and zero-residual checks were exact; no commit or push. |
+| ADR-227 | Fix controller with minimal request injection | Accepted | Add `Illuminate\Http\Request` and inject it into `store()` and `destroy()` only; all authorization, validation, transaction, audit, redirect and message behaviour stays unchanged. |
+| ADR-228 | Add deterministic activation regression coverage | Accepted | Factory-only tests cover successful transitions, audit contents, RBAC `403`, missing prerequisites, absence of work-order/baseline side effects and repeated requests. |
+| ADR-229 | Verify in a disposable snapshot, not a committed clone | Accepted | Snapshot is `git archive` of `f2ea20b…` plus the uncommitted controller and test files; provenance is recorded and no genuine-clone claim is made. |
+| ADR-230 | Run only targeted suites | Accepted | New activation tests plus `Phase3AccessTest`, `MaintenancePlanDueStatusTest` and `AuditLogTest` (36 tests / 177 assertions) and Pint on the changed files; full regression deferred. |
+| ADR-231 | Preserve operational and retry environments exactly | Accepted | Exact pre/post fingerprints, IDs, stock levels, health, deployment state and stopped failed installation; no operational restart or mutation. |
+| ADR-232 | Remove only disposable R2 resources, no commit | Accepted | File-fed 30-pattern scans passed; only `cmms10c3br2` containers, volumes, network, test image and directory were removed, and no commit, push or credential rotation was performed. |
+| ADR-233 | Re-confirm advisories before remediation | Accepted | Fresh audit reproduced the accepted 19 runtime advisories (16 medium, 3 low) in Laravel, Guzzle, CommonMark and Carbon; no severity or scope change. |
+| ADR-234 | Use minimal-change dependency resolution | Accepted | Explicit minimum patched versions with `--with-dependencies --minimal-changes` avoid the 29 unrelated Symfony/polyfill updates a plain update proposed. |
+| ADR-235 | Update only six runtime lockfile packages | Accepted | Laravel `v13.46.0`, Guzzle `8.6.4`, promises `3.2.0`, PSR-7 `3.6.1`, CommonMark `2.10.9`, Carbon `3.15.2`; zero additions/removals and `composer.json` unchanged. |
+| ADR-236 | Verify in disposable `cmms10c3br3` | Accepted | Snapshot built from `f2ea20b…` plus accepted R2 files and R3 lockfile; image build, PHP 8.4 platform checks and 52 focused tests / 258 assertions passed. |
+| ADR-237 | Limit npm work to the production audit | Accepted | `npm audit --omit=dev` reported zero vulnerabilities; no npm dependency was upgraded and no production dependency changed. |
+| ADR-238 | Preserve operations and defer release alignment | Accepted | Operational and retry fingerprints, IDs, counts, stock, health and deployment state were exact; operational vendor directories were not rebuilt or patched. |
+| ADR-239 | Remove only R3 disposable resources, no commit | Accepted | 61-pattern pre-disposal and 46-pattern final file-fed scans passed; only `cmms10c3br3` containers, volumes, network, test image and directory were removed, and no commit, push or credential rotation was performed. |

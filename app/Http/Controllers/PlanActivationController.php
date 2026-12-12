@@ -5,11 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\AuditEvent;
 use App\Models\MaintenancePlan;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class PlanActivationController extends Controller
 {
-    public function store(MaintenancePlan $plan): RedirectResponse
+    public function store(Request $request, MaintenancePlan $plan): RedirectResponse
     {
         $this->authorize('activate', $plan);
 
@@ -43,7 +44,7 @@ class PlanActivationController extends Controller
         return back()->with('status', 'Plan activated.');
     }
 
-    public function destroy(MaintenancePlan $plan): RedirectResponse
+    public function destroy(Request $request, MaintenancePlan $plan): RedirectResponse
     {
         $this->authorize('activate', $plan);
         DB::transaction(function () use ($plan, $request): void {
