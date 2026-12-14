@@ -656,3 +656,67 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-237 | Limit npm work to the production audit | Accepted | `npm audit --omit=dev` reported zero vulnerabilities; no npm dependency was upgraded and no production dependency changed. |
 | ADR-238 | Preserve operations and defer release alignment | Accepted | Operational and retry fingerprints, IDs, counts, stock, health and deployment state were exact; operational vendor directories were not rebuilt or patched. |
 | ADR-239 | Remove only R3 disposable resources, no commit | Accepted | 61-pattern pre-disposal and 46-pattern final file-fed scans passed; only `cmms10c3br3` containers, volumes, network, test image and directory were removed, and no commit, push or credential rotation was performed. |
+
+---
+
+## 44. Phase 10C.3C.1 final acceptance decisions (12 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-240 | Use a genuine GitHub clone at `6d05b74…` | Accepted | Clone URL `https://github.com/zenntechs/CMMS_S79244.git`; branch `main`; tracked worktree clean; no vendor, node_modules, compiled assets, environment file or volumes copied. |
+| ADR-241 | Install as `cmms10c3accept` on loopback port 8083 | Accepted | Only `127.0.0.1:8083` is published; PostgreSQL remains internal; fresh project volumes and the unique session cookie isolate the installation. |
+| ADR-242 | Follow the committed installer and verify least privilege | Accepted | Independent credentials/key, protected secrets, PostgreSQL 18.7, zero trust/HBA errors, SCRAM, peer administration, `cmms_app` runtime, cross-database denial, and denial of DDL, privilege escalation and append-only mutation. |
+| ADR-243 | Accept the fresh seed and 17-migration schema | Accepted | One vessel, 10 assets across 8 subsystems, 8 plans (3/3/2), 6 work orders, 6 spare items, 5 users (4 active), 5 trigger names, zero invalid constraints, empty ledger and 5 legitimate audits; SP-001 `10.00`. |
+| ADR-244 | Accept 321 tests / 1511 assertions in normal order | Accepted | Exit 0; zero failures, errors, warnings or skips; 96.16 s. The result matches the expected combined suite without forcing counts. |
+| ADR-245 | Require a second complete randomized run with seed 424242 | Accepted | Also 321 / 1511, exit 0, zero failures/errors/warnings/skips; 01:44.484. The initial invalid harness invocation was discarded because it bypassed the entrypoint and test secret. |
+| ADR-246 | Preserve the fresh normal `cmms` database after regression | Accepted | Complete and auth-excluded fingerprints matched the pre-test values; seed counts, 5 audits, empty ledger, SP-001 `10.00` and health remained unchanged. |
+| ADR-247 | Rotate the synthetic `APP_KEY` after an internal evidence capture | Accepted | One diagnostic config dump included the disposable acceptance key; it was not operational. Evidence was redacted, the key rotated, the app recreated and both complete suites rerun. No operational credential was touched. |
+| ADR-248 | Preserve all operational, retry and failed environments | Accepted | Exact fingerprints, IDs, `cmms_app`, SP-001, health, deployment HEAD/status hash/14 entries and the stopped failed installation; no operational mutation or rebuild. |
+| ADR-249 | Keep `cmms10c3accept`; do not commit, push or begin browser acceptance | Accepted | Evaluation passed; the installation and credentials are retained for the separately approved browser acceptance stage and TC19 decision. |
+
+---
+
+## 45. Phase 10C.3C.2 browser/workflow acceptance decisions (14 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-250 | Safely clear the exposed acceptance `APP_KEY` from use | Accepted | Rotated synthetic key is the runtime key; runtime vs protected current configuration = `MATCH`; no `APP_PREVIOUS_KEYS` retained; exposed value absent from retained evidence. |
+| ADR-251 | Use credential-safe local Playwright over `http://localhost:8083` only | Accepted | Protected file read via `fs`, in-memory values, origin-restricted routing, no traces/videos/HAR/body logging, per-role isolated contexts, all contexts closed. |
+| ADR-252 | Treat the three scripted check failures as harness defects | Accepted | Absolute-URL prefix bug, active-plan-only maintenance report, and a Chief-only button asserted in the Technician context; each behaviour confirmed via persisted state (submit event `in_progress -> submitted`, saved completion data, close transition). |
+| ADR-253 | Accept the corrected plan activation/deactivation path on the current revision | Accepted | P10C3C2A/B activated and deactivated as Chief with messages and persisted state, no 500; P10C3C2C missing-baseline activation rejected (302) with no audit. |
+| ADR-254 | Account for and preserve all acceptance mutations | Accepted | 19 new audits reconcile exactly; rejected operations no side effect/audit; triggers enabled; zero invalid constraints; SP-001 `10.00`; seed and acceptance records intact; no reset/reseed/restore. |
+| ADR-255 | Clear transient session rows as security hygiene, not workflow data | Accepted | Browser contexts already closed; authenticated sessions and remember tokens finalised to `0`; no workflow data touched. |
+| ADR-256 | Preserve operational, deployment and retry environments exactly | Accepted | Dev/deploy/retry fingerprints, counts, IDs, stock, health, deployment HEAD/status hash all exact; failed `cmms10c2` remains stopped; no rebuild or operational browser test. |
+| ADR-257 | Run file-fed secret scan and state its limits | Accepted | 8 available candidate values, 273 text files, 0 hits; binary screenshots and terminal transcripts outside coverage; containment not forensic erasure. |
+| ADR-258 | Recommend TC19 for external approval without closing it | Accepted | Browser/workflow scope passed on the approved revision; no commit, push, reset, operational rebuild, TC19 closure, Phase 10D or Phase 11 without separate approval. |
+
+---
+
+## 46. Phase 10C final evidence reconciliation and closure readiness (14 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-259 | Reconcile C.2 evidence without repeating completed work | Accepted | Targeted read-only checks only; no installation, regression or completed workflow repeated; no application source/test/dependency/migration change. |
+| ADR-260 | Treat asset/plan editing as covered by current-revision automated tests | Accepted | `Phase3AccessTest` asserts asset update and plan edit baseline preservation; not re-run in browser. |
+| ADR-261 | Treat report filters and role/CSV scope as covered by automated + browser evidence | Accepted | `ReportTest`/`CsvExportTest` cover filters, boundaries, invalid input, role scope and read-only; C.2 browser confirms rendering. |
+| ADR-262 | Confirm audit detail and redaction via automated tests plus a closure browser check | Accepted | `AuditLogTest` covers detail/redaction/escaping/append-only/403; current-revision audit detail returned 200. |
+| ADR-263 | Perform only the smallest targeted mobile-dark verification | Accepted | Read-only current-revision mobile dashboard/assets/work-orders in dark with no overflow; no business mutation. |
+| ADR-264 | Explain the 24-vs-14 image difference, do not renumber silently | Accepted | `binary_files_skipped=24` = 14 C.2 + 10 earlier 10C.3B screenshots across scan roots; closure added 4 current-revision images. |
+| ADR-265 | Document the three browser harness defects with independent DB support | Accepted | Absolute-URL prefix, active-plan-only maintenance report, and Chief-only button asserted in Technician context; each confirmed via persisted state, not waived. |
+| ADR-266 | Reconcile the 8-value and 51-value secret scans with a consolidated scan | Accepted | Different value/target sets; consolidated scan used 59 available values across 8 roots, 0 hits; earlier scans reused. |
+| ADR-267 | Preserve environment-specific fingerprint definitions | Accepted | Operational dev/deploy frozen 12-table Phase 10B definition; acceptance/retry 13-table with `stock_movement_requests`; recorded verbatim; no silent change. |
+| ADR-268 | Recommend TC19, keep cleanup deferred and TC19 unclosed | Accepted | All mandatory TC19 criteria PASS on `6d05b74…`; resource cleanup and final Git checkpoint remain open; no commit, push or deletion. |
+
+---
+
+## 47. Phase 10C final Git checkpoint and technical closure (14 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-269 | Formally accept TC19 within the verified scope | Accepted | Clean-installation, security and functional scope PASS on `6d05b74…`; 22/22 C.2 matrix; 17 PASS plus one deferred cleanup criterion in the original matrix. |
+| ADR-270 | Declare Phase 10C technical scope complete | Accepted | Installation, regression, security, browser/workflow acceptance and evidence reconciliation complete; no application change in closure. |
+| ADR-271 | Keep resource cleanup separately deferred | Accepted | No containers, volumes, installations or evidence deleted; `cmms10c3accept`, `cmms10c2retry` and failed `cmms10c2` preserved. |
+| ADR-272 | Keep operational release alignment and HTTPS/TC20 pending | Accepted | Operational apps remain on older built dependencies at deployment HEAD `639af064…`; public HTTPS/TC20 not claimed. |
+| ADR-273 | Do not start Phase 10D | Accepted | Phase 10D and Phase 11 remain unstarted pending separate approval. |
+| ADR-274 | Commit exactly the five authorised documentation files | Accepted | No `git add .`; only the three completion reports plus progress and decision log; one commit, normal push, no force/reset/amend. |
+| ADR-275 | Preserve all earlier failures and credential incidents | Accepted | Existing reports and remediation evidence are retained unchanged; closure only updates status. |

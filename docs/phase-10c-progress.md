@@ -31,7 +31,13 @@ complete and production audits, npm production audit, image build, PHP 8.4
 platform checks and 52 focused compatibility tests (258 assertions). Operational
 and retry environments were preserved exactly. The normal application database
 and all operational environments were preserved. The original failed `cmms10c2`
-environment is preserved.
+environment is preserved. 10C.3C.1 then created the genuine GitHub clone
+`cmms10c3accept` at the combined checkpoint `6d05b74…` and **PASSED final
+installation and complete regression**: 321 tests / 1511 assertions in normal
+order and again with fixed random seed 424242, with zero failures, errors,
+warnings or skips. Fresh seed, PostgreSQL security, dependency audits, frontend
+assets and all preservation fingerprints passed. Browser acceptance and TC19
+remain pending.
 
 ## Milestones
 
@@ -84,6 +90,11 @@ environment is preserved.
   advisories; complete and production audits and the npm production audit
   report zero; image build and 52 focused tests / 258 assertions pass.
   See `docs/phase-10c-3b-r3-completion-report.md`.
+- 10C.3C.1 — Genuine final clean installation and complete regression on
+  `6d05b74…` — **PASS: 321 tests / 1511 assertions** in both normal and
+  fixed-seed random order; fresh seed, security, audits, frontend and
+  preservation checks passed. Browser acceptance and TC19 remain pending. See
+  `docs/phase-10c-3c-1-completion-report.md`.
 
 ## 10C.2A result
 
@@ -391,6 +402,99 @@ lockfiles or retained evidence. Only `cmms10c3br3` resources and its directory
 were removed; zero labelled resources remain. Details are in
 `docs/phase-10c-3b-r3-completion-report.md`.
 
+## 10C.3C.1 result — PASS (final clean installation and complete regression)
+
+A genuine GitHub clone of `6d05b7485ed81e80ae18f1059f437295e223fcdd` was created
+at `/home/zensworth/laravel/clean-install/CMMS_S79244-10c3-accept` as project
+`cmms10c3accept`. The tracked worktree was clean and no vendor, node_modules,
+compiled assets, environment files or volumes were copied. Independent synthetic
+credentials and `APP_KEY` were generated, the image built, PostgreSQL 18.7
+provisioned, all 17 migrations applied, runtime grants applied, the application
+seeded and the app started on loopback port 8083 only.
+
+Security checks passed: `APP_DEBUG=false`, independent database credentials and
+`APP_KEY`, `0700` secret directory and `0600` files, `0400` staged secrets,
+readiness marker, zero trust rules, zero HBA parse errors, SCRAM authentication,
+working peer administration, `cmms_app` runtime identity, cross-database denial
+for runtime and test identities, and denial of DDL, privilege escalation,
+append-only history mutation and meter-reading mutation. Grant attempts that
+required grant option produced no ACL change.
+
+The fresh seed contains one vessel, ten assets across eight subsystems, eight
+plans (three calendar, three running-hour, two dual), six work orders, six spare
+items, five users (four active, one inactive), 17 migrations, five append-only/
+monotonicity trigger names (10 trigger rows), zero invalid constraints, an empty
+stock movement request ledger, five legitimate seed audits and SP-001 `10.00`.
+All five demo passwords matched their hashes and were distinct.
+
+The application and database were healthy, `/up` and `/login` returned 200, the
+Vite manifest had nine entries and all nine referenced files returned 200, and
+there were no unexpected restarts. Installed versions were Laravel `13.46.0`,
+Guzzle `8.6.4`, promises `3.2.0`, PSR-7 `3.6.1`, CommonMark `2.10.9` and Carbon
+`3.15.2`. Composer validation, complete audit, production audit and npm
+production audit all passed with zero advisories/vulnerabilities.
+
+The complete suite passed in normal order — **321 tests / 1511 assertions**, exit
+0, zero failures/errors/warnings/skips, 96.16 s — and in randomized order with
+seed 424242 — **321 / 1511**, exit 0, zero failures/errors/warnings/skips,
+01:44.484. An initial randomized harness invocation bypassed the image
+entrypoint and therefore the test secret; it was discarded, corrected and the
+suite rerun. The fresh application database retained its pre-test complete and
+auth-excluded fingerprints, seed counts, five audits, empty ledger and SP-001
+`10.00`.
+
+Development and deployment fingerprints, database IDs, `cmms_app`, SP-001
+`10.00`, healthy containers, 8080/8081 `/up`, deployment HEAD
+`639af064…`, status hash `1c43370c…6e18` and all 14 entries were exact.
+`cmms10c2retry` remained at `f2ea20b…` with its expected fingerprints, counts,
+SP-001 `12.00`, SP-002 `6.00` and 8082 health. The original failed `cmms10c2`
+remained stopped.
+
+A 51-pattern file-fed scan of the completed documentation and six retained
+evidence directories found zero credential matches. One internal diagnostic
+config dump briefly included the fresh,
+disposable acceptance `APP_KEY`; the evidence was redacted, the synthetic key was
+rotated, the app container was recreated and both complete suites were rerun
+against the new key. No operational credential was involved. The previous value
+remains in historical transcript storage and cannot be erased. The acceptance
+application and its credentials remain preserved for browser acceptance. TC19 is
+still not accepted.
+
+Details are in `docs/phase-10c-3c-1-completion-report.md`.
+
+## 10C.3C.2 result — PASS (browser and workflow acceptance)
+
+Browser and representative workflow acceptance ran against the preserved
+`cmms10c3accept` installation at revision `6d05b74…` on `http://localhost:8083`.
+A credential-safe local Playwright script (protected-file read through `fs`,
+in-memory values, localhost-only navigation, no traces/videos, sanitised output)
+exercised guest/inactive handling, four active logins, logout invalidation,
+CSRF rejection, Chief/Technician/Viewer RBAC, the corrected plan
+activation/deactivation path, asset/meter-reading, spare receipt/issue/
+adjustment with insufficient-stock rejection, the full work-order lifecycle,
+and reports/CSV/audit. All required checks passed with no HTTP 500 or unexpected
+JavaScript error. Three scripted checks required harness correction (absolute-URL
+prefix, maintenance report needs an active plan, submit asserted a Chief-only
+button in the Technician context); each underlying behaviour was confirmed
+against persisted state. `WO-0007` reached `closed` with the `work_order.submitted`
+event and saved completion data, confirming the submit succeeded.
+
+Mutation accounting is exact: 19 new audit events reconcile with the mutations,
+rejected operations left no side effect or audit, all five append-only/guard
+triggers remain enabled, zero invalid constraints, and SP-001 stays `10.00`.
+Acceptance-only records (`A99`, `P10C3C2A/B/C`, `WO-0007`, `SP10C3C2`) are
+identifiable and preserved; seeded records are intact. The rotated acceptance
+`APP_KEY` is in force (`MATCH`), no `APP_PREVIOUS_KEYS` is retained, and final
+authenticated sessions and remember tokens are `0`. Operational, deployment and
+retry fingerprints, IDs, counts, stock, health and deployment HEAD/status hash
+all remain exact; the failed `cmms10c2` install remains stopped. The file-fed
+secret scan over retained docs/evidence is clean (0 hits; binary screenshots and
+terminal transcripts are outside coverage).
+
+Details are in `docs/phase-10c-3c-2-completion-report.md`. TC19 is recommended
+for external approval but is not formally closed; no commit, push, reset,
+operational rebuild, Phase 10D or Phase 11 work was performed.
+
 ## Remaining limitations
 
 - The 10C.2C isolated stack was created but PostgreSQL role provisioning
@@ -405,27 +509,36 @@ were removed; zero labelled resources remain. Details are in
 - 10C.3B found a blocking plan activation/deactivation defect (`Undefined
   variable $request`); the suite covered only the 403 path. 10C.3B-R2 corrected
   it and added successful activation/deactivation plus audit-event regression
-  coverage. 10C.3B-R3 cleared all 19 Composer runtime advisories; the combined
-  full regression (expected 321 tests) remains deferred to acceptance.
+  coverage. 10C.3B-R3 cleared all 19 Composer runtime advisories, and 10C.3C.1
+  passed the combined suite twice (321 tests / 1511 assertions).
 - Operational applications still run their previously built dependencies; the
   patched lockfile is not yet released to them.
 - The original 10C.3B secret scan covered retained docs/evidence only; R1
   confirmed one isolated demo password in the transcript and rotated all five
   demo passwords. The historical transcript still holds the old invalid value.
-- TC19 is not passed; browser acceptance must be repeated after remediation.
+- One internal 10C.3C.1 diagnostic capture briefly included the fresh,
+  disposable acceptance `APP_KEY`; it was not operational. The evidence was
+  redacted, the synthetic key was rotated, and both full suites were rerun. The
+  previous value remains in historical transcript storage.
+- TC19 browser acceptance has now been repeated against `cmms10c3accept` at
+  `6d05b74…` and passed; TC19 is recommended for external approval but not yet
+  formally closed.
 - Frontend visual acceptance otherwise passed, including settled light/dark and
   mobile layouts.
 
 ## Carried-forward items
 
-- The plan activation/deactivation correction and dependency remediation are
-  complete; create the combined corrective Git checkpoint, then re-run the full
-  regression and repeat 10C.3B browser acceptance under separate approval, and
-  reconsider TC19.
+- The combined corrective checkpoint `6d05b74…` is accepted; the genuine final
+  installation, complete regression and 10C.3C.2 browser/workflow acceptance
+  have passed. TC19 may be recommended for external approval; do not formally
+  close it without separate approval.
+- Preserve `cmms10c3accept` and its acceptance data until TC19 is approved; do
+  not reset, reseed or restore it.
 - Adopt the R1 credential-safe Playwright login method; never navigate to the
   protected credential file again and clear the MCP browser profile before the
   next browser stage.
-- Repeat 10C.3B browser acceptance after the fixes, then reconsider TC19.
+- Use the rotated acceptance `APP_KEY` and preserve `cmms10c3accept` until
+  browser acceptance is complete.
 - Align operational/deployment dependencies with the patched lockfile under
   separate approval; do not rebuild operational applications in R3.
 - Historical Snapshot encryption and off-device backup storage (housekeeping).
@@ -433,3 +546,48 @@ were removed; zero labelled resources remain. Details are in
   release alignment.
 - Decision on the pre-existing deployment `cmms_test` database under separate
   approval.
+
+## Phase 10C final evidence reconciliation — PASS (TC19 recommended)
+
+The C.2 browser/workflow acceptance was accepted within its scope. Closure work
+reconciled ten targeted evidence items without repeating the installation,
+regression or completed browser workflows:
+
+1. Asset and plan editing — covered by `Phase3AccessTest` at the current revision
+   (asset update PUT; plan edit preserves baseline when not supplied).
+2. Report filters and role/CSV scope — covered by `ReportTest` and
+   `CsvExportTest` (filters, date boundaries, invalid filters, technician scope,
+   read-only), with C.2 browser report/CSV rendering.
+3. Audit detail and redaction — `AuditLogTest` (detail, `[redacted]`, escaping,
+   append-only, 403) plus a closure current-revision audit-detail check (200).
+4. Mobile dark mode — closure targeted read-only browser run at the current
+   revision (dashboard/assets/work-orders, no overflow).
+5. Negative-role mutations and seed preservation — C.2 403/419 checks plus exact
+   seed counts preserved.
+6. 24 vs 14 images — the scan's `binary_files_skipped=24` was 14 C.2 plus 10
+   earlier 10C.3B screenshots across scan roots, not 24 C.2 images; closure
+   added 4 current-revision images.
+7. Three harness defects — absolute-URL prefix, active-plan-only maintenance
+   report, Chief-only button asserted in Technician context; each confirmed by
+   persisted state.
+8. 8-value vs 51-value scans — different value/target sets; a consolidated scan
+   used 59 distinct available values across 8 roots with 0 hits.
+9. APP_KEY and sessions — runtime vs protected `MATCH`; no `APP_PREVIOUS_KEYS`;
+   authenticated sessions and remember tokens `0`.
+10. Fingerprint definitions — operational dev/deploy use the frozen 12-table
+    Phase 10B definition (dev also contains `stock_movement_requests` but its
+    accepted baseline excludes it); acceptance/retry use the 13-table definition
+    including `stock_movement_requests`; recorded verbatim and re-verified.
+
+Acceptance fingerprints are unchanged by the read-only closure checks. Operational
+dev/deploy fingerprints, database IDs (`acc9da5575d2`/`7bbf69a56310`), volumes,
+`cmms_app` identity, health endpoints and SP-001 `10.00` are exact; retry remains
+at `f2ea20b…` with its accepted state; failed `cmms10c2` remains stopped.
+Deployment HEAD `639af064…` and 14-entry status hash `1c43370c…` are unchanged.
+
+Details are in `docs/phase-10c-completion-report.md`. **TC19 is formally accepted
+within the verified clean-installation, security and functional scope, and the
+Phase 10C technical scope is complete.** Resource cleanup remains separately
+deferred; operational release alignment and public HTTPS/TC20 remain pending,
+and Phase 10D has not started. No commit, push, deletion, operational rebuild or
+Phase 10D/11 work was performed before the final documentation checkpoint.
