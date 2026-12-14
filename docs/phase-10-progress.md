@@ -254,3 +254,47 @@ user-assisted encryption loop is documented in
 
 Phase 10B is complete and awaits Git checkpoint approval. No commit or push was
 made in either repository.
+
+## Phase 10C result
+
+Phase 10C clean installation, security, regression and browser/workflow
+acceptance are complete and merged; TC19 is formally accepted within the
+verified scope. Evidence is in `docs/phase-10c-completion-report.md`,
+`docs/phase-10c-3c-1-completion-report.md` and
+`docs/phase-10c-3c-2-completion-report.md`.
+
+## Phase 10D result
+
+Final system acceptance and assignment compliance review completed on
+documentation revision `90dcb72…` against the accepted application revision
+`6d05b74…`.
+
+- Lecturer manual, rubric and templates reviewed as the authoritative baseline;
+  project requirements documents were not modified.
+- **Verdict: PASS for the Phase 10D review scope; accepted and closed.** Phase 10
+  technical verification is complete. No genuine application blocker was found
+  in the accepted scope.
+- Original acceptance tests TC01–TC19 are accepted within their demonstrated
+  scope (FR-61/TC17 accepted on existing evidence, not re-executed); TC20 remains
+  **PENDING PHASE 11**.
+- Functional (FR-01…FR-62) and non-functional (NFR-01…NFR-14) requirements are
+  traced to implementation and accepted evidence in
+  `docs/final-requirements-traceability-matrix.md`.
+- Mandatory AI-process artefacts are incomplete: one CMMS-specific evidenced
+  skill is PARTIAL; two bounded agent roles, one read-only MCP integration and
+  six AI decision records are **PENDING PHASE 12**. Laravel Boost/Playwright are
+  not claimed as the read-only MCP deliverable.
+- Deployment readiness is inventoried: operational apps remain older builds;
+  public HTTPS, the `s79244` hostname, Cloudflare Tunnel, production
+  configuration, TC20 and rollback are **PENDING PHASE 11**.
+- Operational preservation re-verified read-only: development
+  `6cec5f8d…d33e5c` / `a3f0ca8e…78e3c453`, deployment
+  `4256a40d…50678c` / `9b6fbe4d…9917ebb`, retry `060c612c…a756b5` /
+  `8d589f7f…5eb989`, acceptance `7186ed3a…580270` /
+  `6c8c5e27…c525175`; deployment HEAD `639af064…` with its 14-entry status
+  hash; failed `cmms10c2-db-1` remains stopped.
+- No install, regression, browser workflow, source, test, dependency,
+  migration, Compose, database or credential change was made. No cleanup,
+  commit or push was performed.
+
+Details: `docs/phase-10d-completion-report.md`.

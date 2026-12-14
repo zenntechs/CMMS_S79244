@@ -720,3 +720,19 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-273 | Do not start Phase 10D | Accepted | Phase 10D and Phase 11 remain unstarted pending separate approval. |
 | ADR-274 | Commit exactly the five authorised documentation files | Accepted | No `git add .`; only the three completion reports plus progress and decision log; one commit, normal push, no force/reset/amend. |
 | ADR-275 | Preserve all earlier failures and credential incidents | Accepted | Existing reports and remediation evidence are retained unchanged; closure only updates status. |
+
+---
+
+## 48. Phase 10D final acceptance and assignment compliance review (14 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-276 | Use the lecturer manual and rubric as the authoritative baseline | Accepted | Project requirements documents are approved derivations; no lecturer material or approved requirement was modified. |
+| ADR-277 | Accept Phase 10D review scope with no application blocker | Accepted | Application, database, security, testing, usability and clean-installation evidence PASS at `6d05b74…`; no corrective implementation requested. |
+| ADR-278 | Reconcile the original acceptance matrix without renumbering | Accepted | TC01–TC19 PASS on existing evidence; TC20 remains PENDING PHASE 11; no criterion removed or replaced. |
+| ADR-279 | Classify AI-process artefacts honestly | Accepted | Instructions PASS; one CMMS skill PARTIAL; two bounded roles, read-only MCP and six AI records PENDING PHASE 12; Boost/Playwright not claimed as the read-only MCP. |
+| ADR-280 | Keep public deployment items PENDING PHASE 11 | Accepted | No domain, DNS, tunnel, port exposure or production configuration change; operational apps remain older builds. |
+| ADR-281 | Reuse accepted evidence and preserve environments | Accepted | No install, regression, browser workflow, reseed, restore or credential rotation; all fingerprints and container identities unchanged. |
+| ADR-282 | Produce documentation only and stop before commit | Accepted | New completion report and traceability matrix; updated Phase 10 progress and decision log; no commit or push in the review phase. |
+| ADR-283 | Accept Phase 10D and close Phase 10 technical verification | Accepted | Review accepted with no application blocker; TC01–TC19 accepted within demonstrated scope; TC20, AI artefacts and release alignment remain with Phase 11/12. |
+| ADR-284 | Commit exactly four Phase 10D documentation files | Accepted | One checkpoint commit `docs: complete Phase 10 final system acceptance`; no application, test, dependency, migration, Compose or deployment change; normal push only. |
