@@ -736,3 +736,22 @@ Verified after the change: both files parse as valid JSON, `opencode mcp list` r
 | ADR-282 | Produce documentation only and stop before commit | Accepted | New completion report and traceability matrix; updated Phase 10 progress and decision log; no commit or push in the review phase. |
 | ADR-283 | Accept Phase 10D and close Phase 10 technical verification | Accepted | Review accepted with no application blocker; TC01–TC19 accepted within demonstrated scope; TC20, AI artefacts and release alignment remain with Phase 11/12. |
 | ADR-284 | Commit exactly four Phase 10D documentation files | Accepted | One checkpoint commit `docs: complete Phase 10 final system acceptance`; no application, test, dependency, migration, Compose or deployment change; normal push only. |
+
+---
+
+## 49. Phase 11A deployment readiness and release planning (14 December 2026)
+
+| # | Decision | Status | Note |
+|---|---|---|---|
+| ADR-285 | Use an immutable release image plus a staged release directory for alignment | Accepted | Build from clean `33952fa…`; never merge, reset, clean or force-checkout the dirty deployment worktree. |
+| ADR-286 | Preserve the deployment project, `pgdata` volume, database service and existing secrets | Accepted | Release alignment replaces only the app runtime; no reset, reseed, restore or credential rotation. |
+| ADR-287 | Treat the single pending migration as additive and rehearse it first | Accepted | `stock_movement_requests` only; migrate → normalise ownership to `cmms_owner` → re-run runtime grants → verify counts/SP-001. |
+| ADR-288 | Add restricted trusted-proxy configuration, not blanket trust | Accepted | Requested for Phase 11D; never trust all proxies or disable CSRF for the tunnel. |
+| ADR-289 | Keep public deployment, TC20 and Cloudflare actions pending | Accepted | No domain, DNS, tunnel, port exposure or public URL exists; `trycloudflare.com` is not acceptable. |
+| ADR-290 | Prefer a lecturer-managed subdomain within the RM20/year budget | Accepted | Zero-cost and permitted by the brief; any domain purchase requires separate approval. |
+| ADR-291 | Preserve the older deployment app and repository as rollback artefacts | Accepted | 14 working-tree entries remain untouched; backups include source, image, DB and runtime config. |
+| ADR-292 | Do not start Phase 11B or Phase 12 in this phase | Accepted | Phase 11A is read-only documentation and planning; no commit or push. |
+| ADR-293 | Accept the Phase 11A readiness assessment | Accepted | PASS for readiness, PARTIAL for public deployment; no application blocker; checkpoint committed. |
+| ADR-294 | Preserve the deployment repository, 14 entries, database and volume | Accepted | Rollback evidence; no merge of the obsolete partial Phase 6 changes; no reset/reseed/restore. |
+| ADR-295 | Split Phase 11B into 11B.1–11B.4 | Accepted | Release preparation/backup, isolated migration rehearsal, deployment alignment, development alignment; each requires separate approval. |
+| ADR-296 | Gate public exposure on snapshot protection and trusted-proxy verification | Accepted | Historical snapshots protected before exposure; restricted trusted proxy implemented and verified before tunnel routing; domain/Cloudflare and TC20 remain pending. |
